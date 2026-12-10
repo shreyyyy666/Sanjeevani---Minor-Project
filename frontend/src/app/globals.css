@@ -1,0 +1,614 @@
+@import "tailwindcss";
+
+/*
+ * Sanjeevani design system. Rationale: docs/design.md. Rules: SKILL.md.
+ *
+ * 60  cream paper  #f8dbc1  page background
+ * 30  riso teal    #1d646c  headings, body ink, footer, inverse bands
+ * 10  fluoro pink  #ea4f88  primary action fills and markers only
+ *
+ * Pink is never text on cream (2.66:1). On pink, text is near black (5.34:1).
+ * Backgrounds are flat. Colours are OKLCH.
+ */
+
+:root {
+  /* 60: surfaces */
+  --cream: oklch(90.9% 0.047 64.1);
+  --cream-raised: oklch(95.1% 0.023 65.5);
+  --cream-raised-2: oklch(97.5% 0.012 65.5);
+  --cream-sunk: oklch(85.9% 0.047 65);
+  --rule: oklch(70.9% 0.043 63.4);
+
+  /* 30: foundation */
+  --teal: oklch(46.4% 0.069 205.9); /* headings: 5.14:1 on cream */
+  --ink: oklch(34.3% 0.058 207); /* body: 8.59:1 on cream */
+  --on-teal: oklch(90.9% 0.047 64.1); /* cream on teal: 5.14:1 */
+
+  /* 10: accent */
+  --pink: oklch(65.4% 0.196 1.6);
+  --pink-press: oklch(59.4% 0.195 1.6);
+  --pink-deep: oklch(50% 0.186 1.5); /* thin graphics on cream: 5.03:1 */
+  --on-pink: oklch(18% 0.017 102.6); /* near black on pink: 5.34:1 */
+
+  /* Colour bands carry the 30 and the 10 as surfaces, not just as type.
+     Light: teal and pink fills. Dark: SKILL.md B4 surfaces, accent as text. */
+  --band-teal: var(--teal);
+  --on-band-teal: var(--cream);
+  --band-pink: var(--pink);
+  --on-band-pink: var(--on-pink);
+
+  --grain-opacity: 0.1;
+
+  /* motion: one weighted curve, nothing under 200ms */
+  --ease-base: cubic-bezier(0.22, 1, 0.36, 1);
+  --t-hover: 300ms;
+  --t-layout: 500ms;
+  --t-reveal: 700ms;
+
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    /* Depth comes from lighter surfaces: #131209, #1F1F1F, #272727, #313131. */
+    --cream: oklch(18% 0.017 102.6);
+    --cream-raised: oklch(23.9% 0 0);
+    --cream-raised-2: oklch(27.3% 0 0);
+    --cream-sunk: oklch(0% 0 0); /* #000000 */
+    --rule: oklch(31.3% 0 0);
+    --teal: oklch(78% 0.062 206.6); /* 9.58:1 */
+    --ink: oklch(93% 0.033 64.4); /* 15.2:1 */
+    --on-teal: oklch(18% 0.017 102.6);
+    --pink: oklch(72% 0.176 1.5);
+    --pink-press: oklch(77% 0.15 1.5);
+    --pink-deep: oklch(72% 0.176 1.5);
+    --on-pink: oklch(18% 0.017 102.6); /* 6.96:1 */
+    --band-teal: oklch(27.3% 0 0); /* #272727 */
+    --on-band-teal: oklch(78% 0.062 206.6); /* light teal text, 8.0:1 */
+    --band-pink: oklch(23.9% 0 0); /* #1F1F1F */
+    --on-band-pink: oklch(72% 0.176 1.5); /* pink text, 6.2:1 */
+    --grain-opacity: 0.06;
+    color-scheme: dark;
+  }
+}
+
+@theme inline {
+  --color-cream: var(--cream);
+  --color-cream-raised: var(--cream-raised);
+  --color-cream-raised-2: var(--cream-raised-2);
+  --color-cream-sunk: var(--cream-sunk);
+  --color-rule: var(--rule);
+  --color-teal: var(--teal);
+  --color-ink: var(--ink);
+  --color-on-teal: var(--on-teal);
+  --color-pink: var(--pink);
+  --color-pink-press: var(--pink-press);
+  --color-pink-deep: var(--pink-deep);
+  --color-on-pink: var(--on-pink);
+  --color-band-teal: var(--band-teal);
+  --color-on-band-teal: var(--on-band-teal);
+  --color-band-pink: var(--band-pink);
+  --color-on-band-pink: var(--on-band-pink);
+
+  --font-sans: var(--font-geist), system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+
+  --ease-base: var(--ease-base);
+}
+
+/* ---------- named text styles (SKILL.md B1) ---------- */
+
+@utility heading-1 {
+  font-size: var(--text-6xl);
+  line-height: var(--text-6xl--line-height);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+@utility heading-2 {
+  font-size: var(--text-5xl);
+  line-height: var(--text-5xl--line-height);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+@utility heading-3 {
+  font-size: var(--text-4xl);
+  line-height: var(--text-4xl--line-height);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+@utility heading-4 {
+  font-size: var(--text-3xl);
+  line-height: var(--text-3xl--line-height);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+@utility heading-5 {
+  font-size: var(--text-2xl);
+  line-height: var(--text-2xl--line-height);
+  font-weight: 600;
+}
+@utility heading-6 {
+  font-size: var(--text-xl);
+  line-height: var(--text-xl--line-height);
+  font-weight: 600;
+}
+@utility title-1 {
+  font-size: var(--text-xl);
+  line-height: var(--text-xl--line-height);
+  font-weight: 500;
+}
+@utility title-2 {
+  font-size: var(--text-lg);
+  line-height: var(--text-lg--line-height);
+  font-weight: 500;
+}
+@utility title-3 {
+  font-size: var(--text-base);
+  line-height: var(--text-base--line-height);
+  font-weight: 500;
+}
+@utility title-4 {
+  font-size: var(--text-sm);
+  line-height: var(--text-sm--line-height);
+  font-weight: 500;
+}
+@utility body-1 {
+  font-size: var(--text-base);
+  line-height: var(--text-base--line-height);
+  font-weight: 600;
+}
+@utility body-2 {
+  font-size: var(--text-base);
+  line-height: var(--text-base--line-height);
+  font-weight: 500;
+}
+@utility body-3 {
+  font-size: var(--text-base);
+  line-height: var(--text-base--line-height);
+  font-weight: 400;
+}
+@utility body-4 {
+  font-size: var(--text-sm);
+  line-height: var(--text-sm--line-height);
+  font-weight: 600;
+}
+@utility body-6 {
+  font-size: var(--text-sm);
+  line-height: var(--text-sm--line-height);
+  font-weight: 400;
+}
+/* Body 7: the lead paragraph. Built from the text-lg step, per B1. */
+@utility body-7 {
+  font-size: var(--text-lg);
+  line-height: var(--text-lg--line-height);
+  font-weight: 400;
+}
+@utility button-lg {
+  font-size: var(--text-lg);
+  line-height: var(--text-lg--line-height);
+  font-weight: 600;
+}
+@utility button-md {
+  font-size: var(--text-base);
+  line-height: var(--text-base--line-height);
+  font-weight: 600;
+}
+@utility button-sm {
+  font-size: var(--text-sm);
+  line-height: var(--text-sm--line-height);
+  font-weight: 600;
+}
+@utility caption-1 {
+  font-size: var(--text-sm);
+  line-height: var(--text-sm--line-height);
+  font-weight: 500;
+}
+@utility caption-2 {
+  font-size: var(--text-sm);
+  line-height: var(--text-sm--line-height);
+  font-weight: 400;
+}
+@utility title-5 {
+  font-size: var(--text-xs);
+  line-height: var(--text-xs--line-height);
+  font-weight: 500;
+}
+@utility body-5 {
+  font-size: var(--text-sm);
+  line-height: var(--text-sm--line-height);
+  font-weight: 500;
+}
+@utility button-xsm {
+  font-size: var(--text-xs);
+  line-height: var(--text-xs--line-height);
+  font-weight: 600;
+}
+@utility caption-3 {
+  font-size: var(--text-xs);
+  line-height: var(--text-xs--line-height);
+  font-weight: 600;
+}
+@utility caption-4 {
+  font-size: var(--text-xs);
+  line-height: var(--text-xs--line-height);
+  font-weight: 500;
+}
+@utility caption-5 {
+  font-size: var(--text-xs);
+  line-height: var(--text-xs--line-height);
+  font-weight: 400;
+}
+
+/* ---------- base ---------- */
+
+/* In a cascade layer so Tailwind utilities (no-underline, text-*) can override it. */
+@layer base {
+
+html {
+  -webkit-text-size-adjust: 100%;
+  scroll-padding-top: 6rem;
+}
+
+body {
+  background-color: var(--cream);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  line-height: var(--text-base--line-height);
+  min-height: 100dvh;
+}
+
+/* Paper grain: tiling SVG noise multiplied into the cream. Decorative only. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: var(--grain-opacity);
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .05 0 0 0 0 .25 0 0 0 0 .28 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+@media (prefers-color-scheme: dark) {
+  body::before {
+    mix-blend-mode: screen;
+  }
+}
+body > * {
+  position: relative;
+  z-index: 1;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  color: var(--teal);
+  text-wrap: balance;
+}
+p,
+li,
+dd,
+figcaption {
+  text-wrap: pretty;
+}
+
+em,
+i {
+  font-style: normal;
+}
+
+a {
+  color: var(--teal);
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  transition: color var(--t-hover) var(--ease-base);
+}
+a:hover {
+  color: var(--ink);
+}
+
+::selection {
+  background: var(--pink);
+  color: var(--on-pink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
+}
+
+/* ---------- components ---------- */
+
+@layer components {
+
+/* The one primary action: fluorescent pink fill, near black text.
+   Button-md with 8px by 12px padding (SKILL.md B1, B2). */
+.btn-primary {
+  @apply button-md;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.5rem;
+  background: var(--pink);
+  color: var(--on-pink);
+  text-decoration: none;
+  transition:
+    transform var(--t-hover) var(--ease-base),
+    background-color var(--t-hover) var(--ease-base);
+}
+.btn-primary:hover {
+  background: var(--pink-press);
+  color: var(--on-pink);
+  transform: translateY(-1px);
+}
+.btn-primary:active {
+  transform: scale(0.98);
+}
+.btn-primary[disabled] {
+  cursor: progress;
+}
+
+.field {
+  display: block;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--rule);
+  border-radius: 0.5rem;
+  background: var(--cream-raised-2);
+  color: var(--ink);
+  font: inherit;
+  transition: border-color var(--t-hover) var(--ease-base);
+}
+.field:hover {
+  border-color: var(--teal);
+}
+.field[aria-invalid="true"] {
+  border-color: var(--pink-deep);
+  outline: 1px solid var(--pink-deep);
+}
+
+/* Cards: rounded-2xl (16px) with 16px padding, so a nested element at
+   8px inside gets 16 − 8 = 8px (rounded-lg). */
+.card {
+  padding: 1rem;
+  border: 1px solid var(--rule);
+  border-radius: 1rem;
+  background: var(--cream-raised);
+}
+@media (min-width: 768px) {
+  .card {
+    padding: 1.5rem;
+  }
+}
+
+/* Inline alert: full border, never one side. */
+.alert {
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--pink-deep);
+  border-radius: 0.5rem;
+  background: var(--cream-raised-2);
+}
+
+.rule-top {
+  border-top: 1px solid var(--rule);
+}
+
+/* Full width colour bands. Headings, links and rules inside take the band's ink. */
+.band-teal {
+  background: var(--band-teal);
+  color: var(--on-band-teal);
+}
+.band-pink {
+  background: var(--band-pink);
+  color: var(--on-band-pink);
+}
+/* The primary button keeps its own near-black on pink (5.34:1). */
+:is(.band-teal, .band-pink) :is(h1, h2, h3, h4, a:not(.btn-primary), a:not(.btn-primary):hover) {
+  color: inherit;
+}
+:is(.band-teal, .band-pink) .rule-top {
+  border-color: color-mix(in oklch, currentColor 30%, transparent);
+}
+
+}
+
+/* Blurred icon swap: the outgoing icon blurs out as the new one sharpens. */
+.icon-swap {
+  display: grid;
+}
+.icon-swap > * {
+  grid-area: 1 / 1;
+  transition:
+    opacity var(--t-hover) var(--ease-base),
+    filter var(--t-hover) var(--ease-base),
+    transform var(--t-hover) var(--ease-base);
+}
+.icon-swap > [data-active="false"] {
+  opacity: 0;
+  filter: blur(4px);
+  transform: scale(0.8);
+}
+
+/* 3D product flip */
+.flip {
+  perspective: 1600px;
+}
+.flip-inner {
+  display: grid;
+  transform-style: preserve-3d;
+  transition: transform var(--t-reveal) var(--ease-base);
+}
+.flip[data-flipped="true"] .flip-inner {
+  transform: rotateY(180deg);
+}
+.flip-face {
+  grid-area: 1 / 1;
+  backface-visibility: hidden;
+}
+.flip-back {
+  transform: rotateY(180deg);
+}
+
+/* Cylinder carousel */
+.cylinder {
+  perspective: 1400px;
+}
+.cylinder-track {
+  position: relative;
+  transform-style: preserve-3d;
+  transition: transform var(--t-reveal) var(--ease-base);
+}
+.cylinder-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+}
+
+/* Liquid cursor reveal: the extracted layer shows through a circle that
+   follows the pointer. A clip path, so no soft colour ramps are involved. */
+.reveal-under {
+  clip-path: circle(var(--reveal-r, 0px) at var(--reveal-x, 50%) var(--reveal-y, 50%));
+  transition: clip-path var(--t-reveal) var(--ease-base);
+}
+.reveal-under[data-tracking="true"] {
+  transition: clip-path 200ms var(--ease-base);
+}
+[data-revealed="true"] .reveal-under {
+  clip-path: circle(150% at 50% 50%);
+}
+
+/* Sticky mobile CTA */
+.sticky-cta {
+  transition:
+    transform var(--t-layout) var(--ease-base),
+    opacity var(--t-hover) var(--ease-base);
+}
+.sticky-cta[data-visible="false"] {
+  transform: translateY(110%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Section reveal: rise 32px and fade in once (SKILL.md B7). */
+.reveal {
+  transition:
+    opacity var(--t-reveal) var(--ease-base),
+    transform var(--t-reveal) var(--ease-base);
+}
+.reveal[data-shown="false"] {
+  opacity: 0;
+  transform: translateY(2rem);
+}
+
+/* Tagline: each word moves from muted to full ink, in reading order. */
+.tagline-word {
+  opacity: 0.3;
+  transition: opacity var(--t-layout) var(--ease-base);
+}
+.tagline-word[data-active="true"] {
+  opacity: 1;
+}
+
+/* Mobile menu links arrive in order: 24px rise, 60ms apart, 400ms cap. */
+.menu-link {
+  transition:
+    opacity var(--t-layout) var(--ease-base),
+    transform var(--t-layout) var(--ease-base);
+}
+[data-open="false"] .menu-link {
+  opacity: 0;
+  transform: translateY(1.5rem);
+}
+
+/* RDKit draws at a fixed size; let it fill the panel without overflowing. */
+.structure-drawing svg {
+  width: 100%;
+  height: auto;
+  max-width: 20rem;
+}
+
+/* Skeleton for waits over one second: static tone shaped like the result. */
+.skeleton {
+  background: var(--cream-sunk);
+  border-radius: 0.25rem;
+}
+
+@keyframes settle {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+}
+.settle {
+  animation: settle var(--t-layout) var(--ease-base);
+}
+
+/* Scroll driven: the 12 month window fills as the diagram enters view. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .timeline-window {
+      animation: fill-window var(--t-layout) var(--ease-base) both;
+      animation-timeline: view();
+      animation-range: entry 20% cover 45%;
+    }
+  }
+}
+@keyframes fill-window {
+  from {
+    transform: translateY(-50%) scaleX(0);
+  }
+  to {
+    transform: translateY(-50%) scaleX(1);
+  }
+}
+
+/* ---------- reduced motion: movement becomes a plain opacity change ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+  .flip-inner,
+  .cylinder-track,
+  .reveal,
+  .menu-link,
+  .sticky-cta,
+  .btn-primary,
+  .btn-primary:hover,
+  .btn-primary:active,
+  .faq-icon,
+  .icon-swap > * {
+    transform: none !important;
+  }
+  /* Icon swap and lens become plain opacity changes. */
+  .icon-swap > * {
+    filter: none !important;
+  }
+  .reveal-under {
+    transition: opacity var(--t-hover) var(--ease-base) !important;
+  }
+  .flip[data-flipped="true"] .flip-inner,
+  .flip-back {
+    transform: none;
+  }
+  .flip[data-flipped="false"] .flip-back,
+  .flip[data-flipped="true"] .flip-front {
+    visibility: hidden;
+  }
+  .reveal[data-shown="false"],
+  .tagline-word {
+    opacity: 1;
+  }
+}
