@@ -56,14 +56,14 @@ export default function HowItWorksPage() {
       title="How Sanjeevani checks a manuscript"
       lead={<p>The order matters. We find your deadline first, because it decides what the search is for.</p>}
     >
-      <ol className="grid gap-16">
+      <ol className="grid gap-12">
         {STEPS.map((step) => (
           <li key={step.title} className="rule-top pt-10">
             <Reveal className="grid gap-6 lg:grid-cols-12">
               <div className="grid gap-4 lg:col-span-7">
                 <h2 className="heading-5 md:heading-4">{step.title}</h2>
                 {step.body.map((p) => (
-                  <p key={p.slice(0, 24)} className="body-3 max-w-[62ch]">
+                  <p key={p.slice(0, 24)} className="body-3 max-w-[62ch] text-ink2">
                     {p}
                   </p>
                 ))}
@@ -76,17 +76,17 @@ export default function HowItWorksPage() {
         ))}
       </ol>
 
-      <section aria-labelledby="not-searched" className="rule-top mt-16 grid gap-4 pt-10 lg:grid-cols-12">
-        <div className="grid gap-4 lg:col-span-7">
+      <section aria-labelledby="not-searched" className="card mt-16 grid gap-4 lg:grid-cols-12">
+        <div className="grid gap-4 lg:col-span-8">
           <h2 id="not-searched" className="heading-5 md:heading-4">
             What we don&apos;t search, and say so every time
           </h2>
-          <p className="body-3 max-w-[62ch]">
-            Paid chemistry databases (CAS, Reaxys), most Indian theses and conference abstracts, journals not in
-            English, and work in other labs that hasn&apos;t been published. A search that found nothing is not proof
-            that nothing exists, and the report never treats it as one.
+          <p className="body-3 max-w-[62ch] text-ink2">
+            Paid chemistry databases (CAS, Reaxys), most Indian theses and conference abstracts, journals not in English,
+            and work in other labs that hasn&apos;t been published. A search that found nothing is not proof that
+            nothing exists, and the report never treats it as one.
           </p>
-          <p className="mt-4">
+          <p className="mt-2">
             <Link href="/check" className="btn-primary">
               Check my deadline
             </Link>

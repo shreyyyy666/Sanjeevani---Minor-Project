@@ -1,24 +1,40 @@
-import { Plus } from "@phosphor-icons/react/dist/ssr";
+"use client";
+
+import { useState } from "react";
 
 import type { Faq } from "@/lib/faq";
 
-/** Native disclosure widgets: keyboard and screen reader support for free. */
+/**
+ * Overstory-styled smooth CSS grid accordion for the five core questions.
+ */
 export function FaqList({ faqs }: { faqs: Faq[] }) {
+  const [openIndex, setOpenIndex] = useState<number>(0);
+
   return (
-    <div className="grid">
-      {faqs.map((faq) => (
-        <details key={faq.id} id={faq.id} className="group border-b border-rule py-6 first:border-t">
-          <summary className="heading-6 flex cursor-pointer list-none items-start justify-between gap-6 text-teal">
-            {faq.question}
-            <Plus
-              size={20}
-              aria-hidden="true"
-              className="faq-icon mt-1 shrink-0 text-teal transition-transform duration-300 ease-base group-open:rotate-45"
-            />
-          </summary>
-          <p className="body-3 mt-3 max-w-[62ch]">{faq.answer}</p>
-        </details>
-      ))}
+    <div className="ovs-acc">
+      {faqs.map((faq, i) => {
+        const open = openIndex === i;
+        return (
+          <div key={faq.id} id={faq.id} className="ovs-acc-item" data-open={open ? "" : undefined}>
+            <h3>
+              <button
+                type="button"
+                aria-expanded={open}
+                aria-controls={`faq-panel-${faq.id}`}
+                onClick={() => setOpenIndex(open ? -1 : i)}
+              >
+                <span>{faq.question}</span>
+                <span className="ovs-plus" aria-hidden="true" />
+              </button>
+            </h3>
+            <div id={`faq-panel-${faq.id}`} className="ovs-fold" role="region" aria-label={faq.question}>
+              <div>
+                <p>{faq.answer}</p>
+              </div>
+            </div>
+          </div>
+        );
+      })}
     </div>
   );
 }

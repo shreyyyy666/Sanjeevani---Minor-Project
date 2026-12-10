@@ -14,13 +14,15 @@ export function Breadcrumbs({ items }: { items: Crumb[] }) {
             return (
               <li key={item.href} className="flex items-center gap-2">
                 {isLast ? (
-                  <span aria-current="page" className="text-ink">
+                  <span aria-current="page" className="font-medium text-ink">
                     {item.name}
                   </span>
                 ) : (
                   <>
-                    <Link href={item.href}>{item.name}</Link>
-                    <CaretRight size={12} aria-hidden="true" className="text-teal" />
+                    <Link href={item.href} className="text-accent-ink">
+                      {item.name}
+                    </Link>
+                    <CaretRight size={12} aria-hidden="true" className="text-ink2" />
                   </>
                 )}
               </li>

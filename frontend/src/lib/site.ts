@@ -78,7 +78,7 @@ export const PAGES: Record<PageKey, PageInfo> = {
   },
   check: {
     path: "/check",
-    label: "Check my deadline",
+    label: "Deadline",
     title: "Check your patent filing deadline | Sanjeevani",
     description:
       "Tell us what you have published or plan to publish, and when. Get your Indian filing deadline and whether foreign rights survive, in seconds.",
@@ -134,8 +134,8 @@ export const PAGES: Record<PageKey, PageInfo> = {
   },
 };
 
-/** Primary navigation, in order. No emoji, no icons. */
-export const NAV: PageKey[] = ["workspace", "howItWorks", "caseStudies", "faq"];
+/** Primary navigation, in order. No emoji. */
+export const NAV: PageKey[] = ["workspace", "check", "howItWorks", "caseStudies", "faq"];
 
 const SHARE_IMAGE_ALT =
   "Sanjeevani: know if your compound is new, and when to file, before you publish.";
@@ -151,8 +151,6 @@ export function pageMeta(key: PageKey): Metadata {
     title: page.title,
     description: page.description,
     alternates: { canonical: page.path },
-    // A page-level openGraph replaces the root one, so the share image is
-    // named explicitly or inner pages would lose it.
     openGraph: {
       title: page.title,
       description: page.description,

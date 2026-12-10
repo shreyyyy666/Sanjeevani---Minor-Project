@@ -15,9 +15,8 @@ export function WorkspaceIndex() {
   const dialogRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
-    // Storage is only readable on the client.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setAnalyses(listAnalyses());
+    const rafId = requestAnimationFrame(() => setAnalyses(listAnalyses()));
+    return () => cancelAnimationFrame(rafId);
   }, []);
 
   useEffect(() => {
@@ -36,16 +35,23 @@ export function WorkspaceIndex() {
 
   return (
     <div className="grid gap-8">
-      <p className="caption-2">
-        Analyses are stored in this browser, not on our servers. Clearing site data removes them.
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <p className="caption-2">
+          Analyses are stored in this browser, not on our servers. Clearing site data removes them.
+        </p>
+        {analyses.length > 0 && (
+          <Link href="/workspace/new" className="btn-primary">
+            Start an analysis
+          </Link>
+        )}
+      </div>
 
       {analyses.length === 0 ? (
         <div className="card grid justify-items-start gap-4">
           <h2 className="heading-5">Nothing here yet</h2>
-          <p className="body-3 max-w-[52ch]">
-            Paste a methods section or an abstract and Sanjeevani will pull out the molecules, profile each one,
-            and look at how it could be made.
+          <p className="body-3 max-w-[52ch] text-ink2">
+            Paste a methods section or an abstract and Sanjeevani will pull out the molecules, profile each one, and
+            look at how it could be made.
           </p>
           <Link href="/workspace/new" className="btn-primary">
             Start an analysis
@@ -57,7 +63,7 @@ export function WorkspaceIndex() {
             <li key={analysis.id} className="card flex flex-wrap items-start justify-between gap-4">
               <div className="grid gap-1">
                 <h2 className="heading-6">
-                  <Link href={`/workspace/${analysis.id}`} className="text-teal">
+                  <Link href={`/workspace/${analysis.id}`} className="text-ink hover:text-accent-ink">
                     {analysis.title}
                   </Link>
                 </h2>
@@ -72,7 +78,7 @@ export function WorkspaceIndex() {
               <button
                 type="button"
                 onClick={() => setPendingDelete(analysis)}
-                className="button-sm inline-flex items-center gap-2 rounded-lg border border-rule px-3 py-2 text-ink transition-colors duration-300 ease-base hover:border-pink-deep"
+                className="ovs-btn ovs-btn-line h-10 px-4 text-sm hover:border-danger"
               >
                 <Trash size={16} aria-hidden="true" />
                 Delete
@@ -86,14 +92,13 @@ export function WorkspaceIndex() {
         ref={dialogRef}
         aria-label="Delete this analysis"
         onClose={() => setPendingDelete(null)}
-        className="card max-w-md backdrop:bg-ink/40"
+        className="card m-auto max-w-md bg-card text-ink shadow-2xl backdrop:bg-black/50"
       >
         {pendingDelete && (
           <div className="grid gap-4">
             <h2 className="heading-6">Delete this analysis</h2>
-            <p className="body-3">
-              {pendingDelete.title} and the text you pasted will be removed from this browser. This cannot be
-              undone.
+            <p className="body-3 text-ink2">
+              {pendingDelete.title} and the text you pasted will be removed from this browser. This cannot be undone.
             </p>
             <div className="flex flex-wrap gap-3">
               <button type="button" onClick={confirmDelete} className="btn-primary">
@@ -102,7 +107,7 @@ export function WorkspaceIndex() {
               <button
                 type="button"
                 onClick={() => setPendingDelete(null)}
-                className="button-sm rounded-lg border border-rule px-3 py-2 text-ink"
+                className="ovs-btn ovs-btn-line h-10 px-4 text-sm"
               >
                 Keep it
               </button>

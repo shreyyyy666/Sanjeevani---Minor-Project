@@ -7,11 +7,12 @@ import { newAnalysisId, parseDetection, saveAnalysis, titleFor } from "@/lib/ana
 
 const GENERIC_ERROR = "We could not read that text. Try again in a minute; what you pasted is still here.";
 
+const SAMPLE_METHODS =
+  "4-chloroquinazoline (3a). To a stirred solution of quinazolin-4(3H)-one in POCl3 was added N,N-dimethylaniline at room temperature to give 3a (86%). A solution of 3a and 3-ethynylaniline in isopropanol was heated at reflux to afford 7b (78%).";
+
 /**
- * Start an analysis: paste the text, get the molecules.
- *
- * The text is sent once, read, and deleted by the backend. The result is
- * kept in this browser.
+ * Start an analysis: paste text, detect structures via /api/analysis/detect,
+ * and store the resulting workspace session in this browser only.
  */
 export function NewAnalysisForm() {
   const id = useId();
@@ -72,14 +73,23 @@ export function NewAnalysisForm() {
   }
 
   return (
-    <form onSubmit={onSubmit} noValidate className="card grid gap-4">
+    <form onSubmit={onSubmit} noValidate className="card grid gap-5">
       <div className="grid gap-2">
-        <label htmlFor={`${id}-text`} className="title-3">
-          Paste the text to read
-        </label>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <label htmlFor={`${id}-text`} className="title-3">
+            Paste the text to read
+          </label>
+          <button
+            type="button"
+            onClick={() => setText(SAMPLE_METHODS)}
+            className="ovs-btn ovs-btn-line h-9 px-3 text-xs"
+          >
+            Load sample methods excerpt
+          </button>
+        </div>
         <p id={`${id}-hint`} className="caption-2">
-          A methods section works best. The text is read once and deleted when the analysis finishes; the result
-          is kept in this browser.
+          A methods section works best. The text is read once and deleted when the analysis finishes; the result is kept
+          in this browser.
         </p>
         <textarea
           id={`${id}-text`}

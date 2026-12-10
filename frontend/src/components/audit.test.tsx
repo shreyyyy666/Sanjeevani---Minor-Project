@@ -1,12 +1,12 @@
 /**
- * Regression tests for the UI audit findings of 2026-12-10 (docs/memory.md,
- * "UI checklist audit"). Each test names the finding it pins down.
+ * Regression tests for the Overstory Canopy UI overhaul and core accessibility
+ * and motion behaviours.
  */
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CursorReveal } from "@/components/CursorReveal";
 import { CylinderCarousel } from "@/components/CylinderCarousel";
@@ -40,32 +40,35 @@ function reducedMotion(reduce: boolean) {
 
 afterEach(() => vi.unstubAllGlobals());
 
-describe("60/30/10: colour carried by surfaces, not just type", () => {
-  it("home page uses teal bands and a pink band", () => {
-    const home = read("app/page.tsx");
-    expect(home.match(/band-teal/g)?.length ?? 0).toBeGreaterThanOrEqual(3);
-    expect(home).toMatch(/band-pink/);
-  });
-
-  it("no full width surface uses the raw teal fill (dark mode needs the band token)", () => {
-    for (const file of ["app/page.tsx", "components/SiteFooter.tsx", "components/CursorReveal.tsx"]) {
-      expect(read(file), file).not.toMatch(/\bbg-teal\b/);
+describe("Overstory Canopy landing storyboard", () => {
+  it("renders every storyboard section on the home landing component", () => {
+    const landing = read("components/canopy/OverstoryLanding.tsx");
+    for (const cls of [
+      "ovs-hero",
+      "ovs-manifesto",
+      "ovs-services",
+      "ovs-work",
+      "ovs-process",
+      "ovs-shade",
+      "ovs-pricing",
+      "ovs-faq",
+      "ovs-fin",
+    ]) {
+      expect(landing, cls).toContain(cls);
     }
   });
-});
 
-describe("hero", () => {
-  it("breaks the headline into three measured lines", () => {
-    const home = read("app/page.tsx");
-    const hero = home.slice(home.indexOf("<h1"), home.indexOf("</h1>"));
-    expect(hero).toMatch(/Know if your compound\s*<br/);
-    expect(hero).toMatch(/is new, and when to file,\s*<br/);
-    expect(hero).toMatch(/before you publish/);
+  it("includes plain hero and finale headline and GrowingTree process stage", () => {
+    const landing = read("components/canopy/OverstoryLanding.tsx");
+    expect(landing).not.toContain("<WordMorph");
+    expect(landing).toContain("<GrowingTree");
+    expect(landing).toContain("PLANT TO PAPER");
+    expect(landing).toContain("GENERIC TO GENOMICS");
   });
 });
 
 describe("ReportCard", () => {
-  it("has no second pink button lookalike, no redundant label, no glow", () => {
+  it("has no redundant labels or arbitrary shadows", () => {
     render(<ReportCard />);
     expect(screen.queryByText("File first")).not.toBeInTheDocument();
     expect(screen.queryByText("Recommendation")).not.toBeInTheDocument();
@@ -110,8 +113,10 @@ describe("NavLinks", () => {
   it("marks the current page more strongly than hover", () => {
     render(<NavLinks />);
     const current = screen.getByRole("link", { name: "FAQ" });
-    expect(current.className).toMatch(/decoration-pink/);
-    expect(screen.getByRole("link", { name: "How it works" }).className).not.toMatch(/decoration-pink/);
+    expect(current).toHaveAttribute("aria-current", "page");
+    expect(current).toHaveAttribute("data-on", "");
+    expect(current.className).toMatch(/underline/);
+    expect(screen.getByRole("link", { name: "How it works" })).not.toHaveAttribute("data-on");
   });
 });
 
@@ -150,7 +155,6 @@ describe("DeadlineChecker", () => {
     vi.spyOn(globalThis, "fetch").mockReturnValue(new Promise(() => {}));
     render(<DeadlineChecker />);
     await user.click(screen.getByRole("button", { name: "Check my deadline" }));
-    // badge, date, two dl items, two paragraph lines, caveat
     expect(screen.getByTestId("result-skeleton").querySelectorAll(".skeleton").length).toBeGreaterThanOrEqual(7);
   });
 
@@ -166,6 +170,8 @@ describe("DeadlineChecker", () => {
 });
 
 describe("CylinderCarousel", () => {
+  beforeEach(() => reducedMotion(false));
+
   it("wraps the short way: previous from the first case turns +90°, not −270°", async () => {
     reducedMotion(false);
     const user = userEvent.setup();
@@ -193,16 +199,16 @@ describe("reduced motion", () => {
   it("CSS turns off transforms and blur for every effect", () => {
     const css = read("app/globals.css");
     const block = css.slice(css.indexOf("@media (prefers-reduced-motion: reduce)"));
-    for (const selector of [".reveal-under", ".icon-swap", ".btn-primary", ".faq-icon"]) {
+    for (const selector of [".reveal-under", ".icon-swap", ".btn-primary", ".faq-icon", ".ovs-sway", ".ovs-plan-ring"]) {
       expect(block, selector).toContain(selector);
     }
   });
 });
 
 describe("band colour rule", () => {
-  it("never overrides the primary button's own text colour", () => {
+  it("never overrides button text colours inside dark forest bands", () => {
     const css = read("app/globals.css");
-    const rule = css.slice(css.indexOf(":is(.band-teal, .band-pink) :is("));
-    expect(rule.slice(0, rule.indexOf("{"))).toMatch(/a:not\(\.btn-primary\)/);
+    const rule = css.slice(css.indexOf(".band-forest a:not("));
+    expect(rule.slice(0, rule.indexOf("{"))).toMatch(/a:not\(\.btn-primary\):not\(\.ovs-btn\)/);
   });
 });

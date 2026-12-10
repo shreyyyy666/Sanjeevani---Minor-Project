@@ -1,10 +1,10 @@
 /**
- * The one diagram the product needs: what happens to your window depending
- * on whether you file or publish first. Two rows on the same 12 month scale.
+ * Comparison of filing a provisional before publishing versus publishing first,
+ * on a 12-month scale under Section 31 of the Patents Act, 1970.
  */
 export function GraceTimeline() {
   return (
-    <figure className="grid gap-8">
+    <figure className="card grid gap-8">
       <figcaption className="sr-only">
         Comparison: filing a provisional first keeps a 12 month window for India and abroad. Publishing in a journal
         first leaves no grace period in India and none abroad.
@@ -51,17 +51,17 @@ function Row({
     <div className="grid gap-3">
       <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
         <h3 className="heading-6">{title}</h3>
-        <p className={tone === "good" ? "body-1 text-teal" : "body-1 text-pink-deep"}>{verdict}</p>
+        <p className={tone === "good" ? "body-1 text-accent-ink" : "body-1 text-danger"}>{verdict}</p>
       </div>
       <div className="relative h-10" aria-hidden="true">
-        <div className="absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-rule" />
+        <div className="absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-line" />
         {tone === "good" && (
-          <div className="timeline-window absolute left-0 top-1/2 h-2 w-full origin-left -translate-y-1/2 rounded-sm bg-pink" />
+          <div className="timeline-window absolute left-0 top-1/2 h-2 w-full origin-left -translate-y-1/2 rounded-full bg-soft" />
         )}
         {markers.map((m) => (
           <span
             key={m.label}
-            className="absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-cream bg-teal"
+            className="absolute top-1/2 size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-card bg-accent"
             style={{ left: `${m.at}%` }}
           />
         ))}

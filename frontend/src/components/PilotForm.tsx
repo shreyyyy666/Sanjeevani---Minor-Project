@@ -29,8 +29,8 @@ const VALID_STAND_INS = {
 };
 
 /**
- * Pilot sign up. A plain form post, so it works without JavaScript. With
- * JavaScript, fields validate on blur and errors clear as soon as fixed.
+ * Pilot sign up. Plain HTML form post works without JavaScript; with JS,
+ * validates on blur and clears errors as soon as fixed.
  */
 export function PilotForm({ error }: { error?: string }) {
   const id = useId();
@@ -40,12 +40,10 @@ export function PilotForm({ error }: { error?: string }) {
 
   function fieldError(field: Field): string | null {
     if (!touched[field]) return null;
-    // Validate this field alone, so an empty name never hides an email error.
     const result = validatePilotRequest({ ...VALID_STAND_INS, [field]: values[field] });
     return !result.ok && result.field === field ? result.message : null;
   }
 
-  // A Map lookup, so a crafted ?error=__proto__ can't reach Object.prototype.
   const serverError = error ? (SERVER_ERRORS.get(error) ?? SERVER_ERRORS.get("delivery")) : null;
 
   function bind(field: Field) {
@@ -62,12 +60,10 @@ export function PilotForm({ error }: { error?: string }) {
     };
   }
 
-  // A render helper, not a component: declaring a component inside render
-  // would remount it on every keystroke.
   function errorText(field: Field) {
     const message = fieldError(field);
     return message ? (
-      <p id={`${id}-${field}-error`} className="body-4 text-pink-deep">
+      <p id={`${id}-${field}-error`} className="body-4 text-danger">
         {message}
       </p>
     ) : null;
@@ -129,7 +125,7 @@ export function PilotForm({ error }: { error?: string }) {
 
       <div className="grid gap-2">
         <label htmlFor={`${id}-message`} className="title-3">
-          Anything we should know? <span className="body-3">(optional)</span>
+          Anything we should know? <span className="body-3 text-ink2">(optional)</span>
         </label>
         <textarea
           id={`${id}-message`}
@@ -143,7 +139,6 @@ export function PilotForm({ error }: { error?: string }) {
         <p className="caption-2">Don&apos;t include unpublished results here. We&apos;ll ask for those securely.</p>
       </div>
 
-      {/* Honeypot: invisible to people and screen readers, filled only by bots. */}
       <div aria-hidden="true" className="absolute -left-[9999px] size-px overflow-hidden">
         <label htmlFor={`${id}-website`}>Leave this empty</label>
         <input id={`${id}-website`} name="website" type="text" tabIndex={-1} autoComplete="off" />

@@ -20,12 +20,11 @@ type State =
 
 const NETWORK_ERROR =
   "We couldn't reach the server. Check your connection and try again; what you entered is still here.";
-// The server answered, so the connection is fine: don't blame it (motion audit, 13).
 const SERVER_ERROR = "The deadline service failed on our side. Try again in a minute; what you entered is still here.";
 
 /**
- * The deadline checker: the page's single primary action. Legal logic lives
- * in the backend; this collects input and shows the answer.
+ * The deadline checker: legal logic lives in the backend (/api/clock -> /clock);
+ * this collects disclosure history and renders the filing window.
  */
 export function DeadlineChecker() {
   const id = useId();
@@ -105,7 +104,12 @@ export function DeadlineChecker() {
           </div>
         )}
 
-        <button type="submit" className="btn-primary w-full sm:w-auto sm:justify-self-start" disabled={loading} aria-busy={loading}>
+        <button
+          type="submit"
+          className="btn-primary w-full sm:w-auto sm:justify-self-start"
+          disabled={loading}
+          aria-busy={loading}
+        >
           {loading ? "Checking your deadline…" : "Check my deadline"}
         </button>
       </form>
@@ -125,10 +129,6 @@ export function DeadlineChecker() {
   );
 }
 
-/**
- * Shaped like the real result (badge and date, the two facts, a two line
- * action, the caveat) so the layout doesn't jump when it lands.
- */
 function ResultSkeleton() {
   return (
     <div data-testid="result-skeleton" aria-hidden="true" className="rule-top mt-6 grid gap-4 pt-6">
@@ -157,14 +157,14 @@ function Result({ result }: { result: ClockResult }) {
         <span
           className={
             severe
-              ? "button-sm rounded-md bg-pink px-2 py-1 text-on-pink"
-              : "button-sm rounded-md border border-teal px-2 py-1 text-teal"
+              ? "button-sm rounded-full bg-soft px-3 py-1 text-[#10150d]"
+              : "button-sm rounded-full border border-accent-ink px-3 py-1 text-accent-ink"
           }
         >
           {describeUrgency(result.urgency)}
         </span>
         {result.indiaDeadline && (
-          <h3 className="heading-5 tabular-nums text-teal">
+          <h3 className="heading-5 tabular-nums">
             <span className="sr-only">Deadline: </span>
             {formatDeadline(result.indiaDeadline)}
           </h3>
@@ -174,11 +174,11 @@ function Result({ result }: { result: ClockResult }) {
       {result.daysRemaining !== null && (
         <dl className="body-3 flex flex-wrap gap-x-6 gap-y-1">
           <div className="flex gap-2">
-            <dt>Time left</dt>
+            <dt className="text-ink2">Time left</dt>
             <dd className="body-1 tabular-nums">{formatDays(result.daysRemaining)}</dd>
           </div>
           <div className="flex gap-2">
-            <dt>Foreign rights</dt>
+            <dt className="text-ink2">Foreign rights</dt>
             <dd className="body-1">{result.foreignRightsAvailable ? "still possible" : "probably gone"}</dd>
           </div>
         </dl>

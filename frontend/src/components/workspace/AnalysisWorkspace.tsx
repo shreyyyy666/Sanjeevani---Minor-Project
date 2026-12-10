@@ -13,9 +13,6 @@ type Load = { state: "loading" } | { state: "missing" } | { state: "ready"; anal
 
 /**
  * Loads one analysis out of this browser's storage.
- *
- * Client side on purpose: the analysis, and the text it came from, are
- * never sent to a server to be stored.
  */
 export function AnalysisWorkspace() {
   const params = useParams<{ id: string }>();
@@ -23,52 +20,61 @@ export function AnalysisWorkspace() {
   const [load, setLoad] = useState<Load>({ state: "loading" });
 
   useEffect(() => {
-    const found = readAnalysis(id);
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setLoad(found ? { state: "ready", analysis: found } : { state: "missing" });
+    const rafId = requestAnimationFrame(() => {
+      const found = readAnalysis(id);
+      setLoad(found ? { state: "ready", analysis: found } : { state: "missing" });
+    });
+    return () => cancelAnimationFrame(rafId);
   }, [id]);
 
   return (
-    <div className="mx-auto max-w-6xl px-4 pt-8 md:px-8">
-      <Breadcrumbs
-        items={[
-          { name: "Home", href: "/" },
-          { name: PAGES.workspace.label, href: PAGES.workspace.path },
-          { name: load.state === "ready" ? load.analysis.title : "Analysis", href: `/workspace/${id}` },
-        ]}
-      />
+    <div className="pb-20">
+      <div className="page-hero-mist pt-28 pb-10 md:pt-32">
+        <div className="ovs-wrap">
+          <Breadcrumbs
+            items={[
+              { name: "Home", href: "/" },
+              { name: PAGES.workspace.label, href: PAGES.workspace.path },
+              { name: load.state === "ready" ? load.analysis.title : "Analysis", href: `/workspace/${id}` },
+            ]}
+          />
 
-      {load.state === "loading" && (
-        <div aria-hidden="true" className="grid gap-4 pt-10">
-          <div className="skeleton h-10 w-80" />
-          <div className="skeleton h-6 w-64" />
-        </div>
-      )}
+          {load.state === "loading" && (
+            <div aria-hidden="true" className="grid gap-4 pt-8">
+              <div className="skeleton h-10 w-80" />
+              <div className="skeleton h-6 w-64" />
+            </div>
+          )}
 
-      {load.state === "missing" && (
-        <div className="grid justify-items-start gap-4 py-16">
-          <h1 className="heading-3">That analysis is not in this browser</h1>
-          <p className="body-7 max-w-[52ch]">
-            Analyses are stored on the machine that made them, so a link does not carry one between browsers or
-            devices. It may also have been deleted, or the site data cleared.
-          </p>
-          <Link href="/workspace/new" className="btn-primary">
-            Start an analysis
-          </Link>
+          {load.state === "missing" && (
+            <div className="grid justify-items-start gap-4 pb-8 pt-10">
+              <h1 className="heading-3">That analysis is not in this browser</h1>
+              <p className="body-7 max-w-[52ch] text-ink2">
+                Analyses are stored on the machine that made them, so a link does not carry one between browsers or
+                devices. It may also have been deleted, or the site data cleared.
+              </p>
+              <Link href="/workspace/new" className="btn-primary">
+                Start an analysis
+              </Link>
+            </div>
+          )}
+
+          {load.state === "ready" && (
+            <header className="grid max-w-[740px] gap-3 pt-8">
+              <h1 className="heading-3">{load.analysis.title}</h1>
+              <p className="caption-2 tabular-nums">
+                {load.analysis.detection.molecules.length} molecules found
+                {load.analysis.detection.truncated && ", from the first part of the text"}
+              </p>
+            </header>
+          )}
         </div>
-      )}
+      </div>
 
       {load.state === "ready" && (
-        <>
-          <header className="grid max-w-[680px] gap-3 pb-10 pt-10">
-            <h1 className="heading-3">{load.analysis.title}</h1>
-            <p className="caption-2 tabular-nums">
-              {load.analysis.detection.molecules.length} molecules found
-              {load.analysis.detection.truncated && ", from the first part of the text"}
-            </p>
-          </header>
+        <div className="ovs-wrap pt-8">
           <AnalysisView analysis={load.analysis} />
-        </>
+        </div>
       )}
     </div>
   );
