@@ -59,7 +59,7 @@ open-source tools only.
 |---|---|---|
 | Name to structure | **OPSIN** via py2opsin | Local, on the JVM. Measured: of 100 common words in scientific prose it parsed only nitrogen, argon and water, all single atoms, which are dropped. Reads systematic names, **not trade names**: "aspirin" fails, "2-acetyloxybenzoic acid" works. One JVM start costs about 2 s; names are cached after that. |
 | Properties, drawing | **RDKit** | Already a dependency. The SA score comes from its contrib module. |
-| Retrosynthesis | **AiZynthFinder** | MIT, local. **Needs Python 3.10 to 3.12**, and this API runs on 3.13, so it cannot be installed here and must run in its own worker. The adapter is tested against its documented tree shape, not the running tool. |
+| Retrosynthesis | **AiZynthFinder** | MIT, local. **Needs Python 3.10 to 3.12**, and this API runs on 3.13, so it runs as `route-worker/`, its own 3.12 service, reached over HTTP. Model files are a separate ~1 GB download (`download_public_data /models`), deliberately not baked into the image. |
 | Hazards | SMARTS rules in `app/routes/hazards.py` | Nine rules for reactive groups. A screen, not a safety assessment. |
 
 **Deliberate gaps, so nobody mistakes them for bugs**
@@ -68,6 +68,9 @@ open-source tools only.
 - Structures that exist only in figures are not read. Their labels are listed instead.
 
 ## Gotchas
+
+- **Two services both called `app`** collided on import in the cross-service test. The worker's package was renamed to `worker`; the backend keeps `app`.
+- **Docker Desktop was not running** on the build machine, only the CLI, so the worker image was never built and the real AiZynthFinder has never run. See phases.md, Phase 0b.
 
 - **Windows MAX_PATH:** the workspace path is ~180 chars and long paths are disabled. `pip install` into `backend/.venv` failed; the venv lives at a short path instead. `npm` was fine.
 - **Next.js 16:** `middleware.ts` is now `proxy.ts`; route `params` are Promises; with `cacheComponents`, no `runtime` exports are allowed, and runtime data needs `<Suspense>`.

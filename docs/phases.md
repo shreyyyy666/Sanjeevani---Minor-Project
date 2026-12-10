@@ -35,9 +35,36 @@ Each phase ends with something a real person uses. Exit criteria are tests that 
 - Structure extraction from figures (MolScribe/DECIMER). Labels are listed for
   the researcher instead.
 - Reagent abbreviations (DMF, THF, POCl3 written as a formula) are not detected.
-- A real AiZynthFinder worker: the adapter is tested against its output shape,
-  not against the running tool. **This is the biggest untested boundary.**
 - A structure editor for drawing the unresolved labels.
+
+## Phase 0b — The retrosynthesis worker ✅ (code done 2026-12-10)
+
+**Goal:** route search running as its own service, because AiZynthFinder
+supports Python 3.10 to 3.12 and the API runs on 3.13.
+
+- [x] `route-worker/`: FastAPI on 3.12 wrapping AiZynthFinder, 20 tests
+- [x] One search at a time per process, since the finder holds search state
+- [x] Model built at startup, so the first request does not pay for it
+- [x] `HttpRouteBackend` in the API, 9 tests
+- [x] Cross-service integration test over a real socket, 5 tests
+- [x] Dockerfile, compose service, model volume
+
+**Not verified: the worker has never run with the real AiZynthFinder.**
+Docker Desktop was not running on the build machine and the package cannot
+install on Python 3.13, so the adapter is tested against AiZynthFinder's
+documented tree shape, not its actual output. First real run to do:
+
+```bash
+docker compose build route-worker
+docker compose run --rm route-worker download_public_data /models   # ~1 GB
+docker compose up -d route-worker
+curl -X POST localhost:8090/routes -H 'content-type: application/json' \
+  -H "x-internal-token: $INTERNAL_TOKEN" \
+  -d '{"smiles":"CC(=O)Oc1ccccc1C(=O)O"}'
+```
+
+If its real trees differ from the assumed shape, `parse_route_tree` is the
+one place to change.
 
 ## Phase 1 — Deadline checker live (weeks 1–3)
 
