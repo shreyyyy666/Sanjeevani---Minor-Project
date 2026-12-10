@@ -19,6 +19,51 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
+NO_EXPANSION = (
+    "The config lists no expansion policy, so there is nothing to search with. "
+    "Check that config.yml has an `expansion:` section."
+)
+
+
+def _select(collection: Any, wanted: str, kind: str, first_only: bool) -> None:
+    """Switch on a policy or stock.
+
+    AiZynthFinder reads the models named in config.yml but uses none of them
+    until they are selected, and a search with none selected raises
+    "No expansion policy selected" (found by running it for real).
+
+    Args:
+        collection: The finder's expansion_policy, filter_policy or stock.
+        wanted: Comma separated names, or empty for the default.
+        kind: What this is, for the error message.
+        first_only: With no names given, take the first rather than all.
+            Two expansion policies at once is valid but much slower.
+
+    Raises:
+        ModelUnavailable: If a requested name is not in the config, or there
+            is nothing at all to select.
+    """
+    available = list(getattr(collection, "items", []) or [])
+    names = [n.strip() for n in wanted.split(",") if n.strip()]
+
+    if not available:
+        if kind == "expansion policy":
+            raise ModelUnavailable(NO_EXPANSION)
+        return
+
+    if not names:
+        names = available[:1] if first_only else available
+    else:
+        missing = [n for n in names if n not in available]
+        if missing:
+            raise ModelUnavailable(
+                f"{kind} {', '.join(missing)} is not in the config. "
+                f"Available: {', '.join(available)}."
+            )
+
+    collection.select(names)
+
+
 MISSING_MODEL = (
     "No retrosynthesis model is configured. Download the public data with "
     "`download_public_data /models` and set AIZYNTH_CONFIG_PATH to the "
@@ -102,10 +147,16 @@ class RouteFinder:
         config_path: str | None,
         finder_factory: Callable[[], Any] | None = None,
         route_limit: int = 25,
+        expansion_policy: str = "",
+        filter_policy: str = "",
+        stock: str = "",
     ) -> None:
         self._config_path = config_path
         self._factory = finder_factory
         self._route_limit = route_limit
+        self._expansion_policy = expansion_policy
+        self._filter_policy = filter_policy
+        self._stock = stock
         self._finder: Any | None = None
         self._lock = threading.Lock()
 
@@ -116,12 +167,19 @@ class RouteFinder:
 
     def _build(self) -> Any:
         if self._factory is not None:
-            return self._factory()
-        if not self._config_path:
+            finder = self._factory()
+        elif not self._config_path:
             raise ModelUnavailable(MISSING_MODEL)
-        from aizynthfinder.aizynthfinder import AiZynthFinder
+        else:
+            from aizynthfinder.aizynthfinder import AiZynthFinder
 
-        return AiZynthFinder(configfile=self._config_path)
+            finder = AiZynthFinder(configfile=self._config_path)
+
+        # Selecting belongs to building: it is what makes the models usable.
+        _select(finder.expansion_policy, self._expansion_policy, "expansion policy", first_only=True)
+        _select(finder.filter_policy, self._filter_policy, "filter policy", first_only=False)
+        _select(finder.stock, self._stock, "stock", first_only=False)
+        return finder
 
     def load(self) -> None:
         """Build the model now, so the first request does not pay for it."""

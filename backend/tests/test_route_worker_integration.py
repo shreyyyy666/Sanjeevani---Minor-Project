@@ -49,11 +49,24 @@ TREE = {
 TOKEN = "integration-token"
 
 
+class StubSelector:
+    def __init__(self, items):
+        self.items = list(items)
+        self.selected: list[str] = []
+
+    def select(self, names):
+        self.selected = [names] if isinstance(names, str) else list(names)
+
+
 class StubFinder:
-    """What AiZynthFinder looks like from the worker's side."""
+    """What AiZynthFinder looks like from the worker's side, including the
+    policy and stock collections a search cannot run without."""
 
     def __init__(self):
         self.target_smiles = ""
+        self.expansion_policy = StubSelector(["uspto"])
+        self.filter_policy = StubSelector(["uspto"])
+        self.stock = StubSelector(["zinc"])
         self.routes = type("Routes", (), {"dicts": [TREE], "scores": [{"state score": 0.91}]})()
 
     def tree_search(self):

@@ -49,22 +49,23 @@ supports Python 3.10 to 3.12 and the API runs on 3.13.
 - [x] Cross-service integration test over a real socket, 5 tests
 - [x] Dockerfile, compose service, model volume
 
-**Not verified: the worker has never run with the real AiZynthFinder.**
-Docker Desktop was not running on the build machine and the package cannot
-install on Python 3.13, so the adapter is tested against AiZynthFinder's
-documented tree shape, not its actual output. First real run to do:
+**Verified against the real AiZynthFinder on 2026-12-10.** The image was
+built, the public data downloaded (754 MB: uspto model, ringbreaker, filter
+model, templates, and the 663 MB ZINC stock), and a search run end to end.
 
-```bash
-docker compose build route-worker
-docker compose run --rm route-worker download_public_data /models   # ~1 GB
-docker compose up -d route-worker
-curl -X POST localhost:8090/routes -H 'content-type: application/json' \
-  -H "x-internal-token: $INTERNAL_TOKEN" \
-  -d '{"smiles":"CC(=O)Oc1ccccc1C(=O)O"}'
-```
+Aspirin returned **3 routes in 5.5 s**, the first being acetic anhydride plus
+salicylic acid, which is right. `parse_route_tree` read the real tree with no
+change: AiZynthFinder uses `type`, `smiles`, `in_stock`, `children` and a
+`metadata.classification` and `metadata.policy_probability`, exactly as
+assumed. The judged result was makeable, 1 step, all materials purchasable.
 
-If its real trees differ from the assumed shape, `parse_route_tree` is the
-one place to change.
+Three real defects the run exposed, all fixed:
+
+| Found | Fix |
+|---|---|
+| `import aizynthfinder` died: pyarrow 26 needs NumPy 2, AiZynthFinder pins 1.26 | `pyarrow<18` in the worker's requirements |
+| `PolicyException: No expansion policy selected` | The config lists models but they must be selected. `_select()` now switches on one expansion policy and every filter and stock, configurable |
+| Step names read `0.0 Unrecognized` | That is AiZynthFinder saying it has no name. Shown as "Unnamed step", and the class code is stripped from real names |
 
 ## Phase 1 — Deadline checker live (weeks 1–3)
 

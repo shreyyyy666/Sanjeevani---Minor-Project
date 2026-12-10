@@ -11,6 +11,7 @@ Nothing here does retrosynthesis. It only reads what the tool produced.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -115,13 +116,25 @@ def _depth(node: dict[str, Any]) -> int:
     return max(1 + max((_depth(m) for m in _children(r, MOL)), default=0) for r in reactions)
 
 
+# AiZynthFinder prefixes a reaction class code, as in "1.7.9 Williamson
+# ether synthesis", and writes "0.0 Unrecognized" when it has no name at all.
+_CLASS_CODE = re.compile(r"^[\d.]+\s+")
+_NO_CLASS = re.compile(r"^[\d.]*\s*unrecognized$", re.I)
+
+
 def _transformation(reaction: dict[str, Any]) -> str:
     metadata = reaction.get("metadata")
     if isinstance(metadata, dict):
         for key in ("classification", "reaction_class", "name"):
             value = metadata.get(key)
-            if isinstance(value, str) and value.strip():
-                return value.strip()
+            if not isinstance(value, str) or not value.strip():
+                continue
+            name = value.strip()
+            if _NO_CLASS.match(name):
+                # Saying "0.0 Unrecognized" to a chemist is worse than saying
+                # nothing: it reads like a result rather than a gap.
+                return UNNAMED
+            return _CLASS_CODE.sub("", name) or UNNAMED
     return UNNAMED
 
 

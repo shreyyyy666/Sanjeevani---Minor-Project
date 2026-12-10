@@ -55,6 +55,8 @@ services:
   # Retrosynthesis. Its own image because AiZynthFinder needs Python 3.10 to
   # 3.12 and the API runs on 3.13. Model files are a separate download:
   #   docker compose run --rm route-worker download_public_data /models
+  # On Windows, run that from PowerShell, or prefix it with MSYS_NO_PATHCONV=1:
+  # Git Bash rewrites /models into a Windows path and the download fails.
   route-worker:
     build:
       context: ./route-worker

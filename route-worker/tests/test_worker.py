@@ -42,13 +42,31 @@ class FakeRoutes:
         self.scores = scores if scores is not None else [{"state score": 0.94}]
 
 
+class FakeSelector:
+    """AiZynthFinder's policy and stock collections: items, and select()."""
+
+    def __init__(self, items):
+        self.items = list(items)
+        self.selected: list[str] = []
+
+    def select(self, names):
+        self.selected = [names] if isinstance(names, str) else list(names)
+
+
 class FakeFinder:
-    """Stands in for aizynthfinder.aizynthfinder.AiZynthFinder."""
+    """Stands in for aizynthfinder.aizynthfinder.AiZynthFinder.
+
+    It carries the policy and stock collections, because a real finder does
+    and a search fails without them being selected.
+    """
 
     def __init__(self, routes=None, delay=0.0):
         self.target_smiles = ""
         self.searches = 0
         self.builds = 0
+        self.expansion_policy = FakeSelector(["uspto", "ringbreaker"])
+        self.filter_policy = FakeSelector(["uspto"])
+        self.stock = FakeSelector(["zinc"])
         self._routes = routes if routes is not None else FakeRoutes()
         self._delay = delay
 
@@ -82,6 +100,66 @@ class TestJsonSafe:
 
     def test_drops_anything_it_cannot_describe(self):
         assert json_safe({"ok": 1, "bad": object()}) == {"ok": 1, "bad": None}
+
+
+class ConfigurableFinder(FakeFinder):
+    """A finder whose stock lists two entries, to check "select all"."""
+
+    def __init__(self):
+        super().__init__()
+        self.stock = FakeSelector(["zinc", "emolecules"])
+
+
+class TestPolicySelection:
+    """A real run failed with "No expansion policy selected": the config
+    lists the models, but they must be switched on as well."""
+
+    def test_selects_the_first_expansion_policy_by_default(self):
+        finder = ConfigurableFinder()
+        RouteFinder(config_path="/models/config.yml", finder_factory=lambda: finder).search(TARGET)
+        assert finder.expansion_policy.selected == ["uspto"]
+
+    def test_selects_every_stock_and_filter_by_default(self):
+        finder = ConfigurableFinder()
+        RouteFinder(config_path="/models/config.yml", finder_factory=lambda: finder).search(TARGET)
+        assert finder.stock.selected == ["zinc", "emolecules"]
+        assert finder.filter_policy.selected == ["uspto"]
+
+    def test_honours_an_explicit_choice(self):
+        finder = ConfigurableFinder()
+        RouteFinder(
+            config_path="/models/config.yml",
+            finder_factory=lambda: finder,
+            expansion_policy="ringbreaker",
+            stock="zinc",
+            filter_policy="",
+        ).search(TARGET)
+        assert finder.expansion_policy.selected == ["ringbreaker"]
+        assert finder.stock.selected == ["zinc"]
+
+    def test_a_name_that_is_not_in_the_config_is_refused_clearly(self):
+        finder = ConfigurableFinder()
+        route_finder = RouteFinder(
+            config_path="/models/config.yml", finder_factory=lambda: finder, expansion_policy="nonexistent"
+        )
+        with pytest.raises(ModelUnavailable, match="nonexistent"):
+            route_finder.search(TARGET)
+
+    def test_a_config_with_no_expansion_policy_says_so(self):
+        finder = ConfigurableFinder()
+        finder.expansion_policy = FakeSelector([])
+        route_finder = RouteFinder(config_path="/models/config.yml", finder_factory=lambda: finder)
+        with pytest.raises(ModelUnavailable, match="no expansion policy"):
+            route_finder.search(TARGET)
+
+    def test_selection_happens_once_not_per_search(self):
+        finder = ConfigurableFinder()
+        route_finder = RouteFinder(config_path="/models/config.yml", finder_factory=lambda: finder)
+        route_finder.search(TARGET)
+        finder.expansion_policy.selected = ["tampered"]
+        route_finder.search(TARGET)
+        # Selection belongs to building the model, not to running a search.
+        assert finder.expansion_policy.selected == ["tampered"]
 
 
 class TestRouteFinder:

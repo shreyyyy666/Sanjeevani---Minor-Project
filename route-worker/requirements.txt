@@ -3,6 +3,11 @@
 # MIT licensed, runs locally, no per-call cost.
 aizynthfinder>=4.3,<5
 
+# AiZynthFinder pins NumPy 1.26, dask imports pyarrow, and pyarrow 18 and
+# later require NumPy 2. Without this pin the image builds and then dies on
+# `import aizynthfinder` with "pyarrow requires NumPy 2.0 or newer".
+pyarrow<18
+
 # The service around it.
 fastapi>=0.115
 uvicorn[standard]>=0.30

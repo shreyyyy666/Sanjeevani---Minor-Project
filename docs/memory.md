@@ -59,7 +59,7 @@ open-source tools only.
 |---|---|---|
 | Name to structure | **OPSIN** via py2opsin | Local, on the JVM. Measured: of 100 common words in scientific prose it parsed only nitrogen, argon and water, all single atoms, which are dropped. Reads systematic names, **not trade names**: "aspirin" fails, "2-acetyloxybenzoic acid" works. One JVM start costs about 2 s; names are cached after that. |
 | Properties, drawing | **RDKit** | Already a dependency. The SA score comes from its contrib module. |
-| Retrosynthesis | **AiZynthFinder** | MIT, local. **Needs Python 3.10 to 3.12**, and this API runs on 3.13, so it runs as `route-worker/`, its own 3.12 service, reached over HTTP. Model files are a separate ~1 GB download (`download_public_data /models`), deliberately not baked into the image. |
+| Retrosynthesis | **AiZynthFinder 4.4.1** | MIT, local, **verified working 2026-12-10**: aspirin gave 3 routes in 5.5 s. Needs Python 3.10 to 3.12, so it runs as `route-worker/`, its own 3.12 service, reached over HTTP. Model files are a 754 MB download (`download_public_data /models`), not baked into the image. Pin `pyarrow<18`, or the import dies on the NumPy 2 requirement. |
 | Hazards | SMARTS rules in `app/routes/hazards.py` | Nine rules for reactive groups. A screen, not a safety assessment. |
 
 **Deliberate gaps, so nobody mistakes them for bugs**
@@ -68,6 +68,10 @@ open-source tools only.
 - Structures that exist only in figures are not read. Their labels are listed instead.
 
 ## Gotchas
+
+- **AiZynthFinder does not use the models in its config until they are selected.** `AiZynthFinder(configfile=...)` reads them, then a search raises `PolicyException: No expansion policy selected`. The worker selects one expansion policy and every filter and stock when it builds the finder.
+- **`classification` is often `"0.0 Unrecognized"`**, which is AiZynthFinder saying it has no name for the template, not a parse failure. Real names carry a class code prefix such as `1.7.9`.
+- **Git Bash rewrites container paths.** `docker run ... download_public_data /models` became `C:/Program Files/Git/models` and failed. Prefix with `MSYS_NO_PATHCONV=1` or use PowerShell.
 
 - **Two services both called `app`** collided on import in the cross-service test. The worker's package was renamed to `worker`; the backend keeps `app`.
 - **Docker Desktop was not running** on the build machine, only the CLI, so the worker image was never built and the real AiZynthFinder has never run. See phases.md, Phase 0b.

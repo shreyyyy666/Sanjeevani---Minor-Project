@@ -19,6 +19,13 @@ class Settings(BaseSettings):
     # Shared secret with the API. When set, /routes requires it.
     internal_token: str | None = None
 
+    # Which models in config.yml to switch on. Empty means: the first
+    # expansion policy, and every filter and stock. Two expansion policies at
+    # once is valid but much slower, so the default is one.
+    expansion_policy: str = ""
+    filter_policy: str = ""
+    stock: str = ""
+
     # How many routes to return when the caller does not say.
     default_max_routes: int = 5
     # Hard ceiling, so one request cannot ask for the whole search tree.

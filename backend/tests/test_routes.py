@@ -117,6 +117,38 @@ class TestParsing:
         with pytest.raises(RouteParseError):
             parse_route_tree("not a tree")  # type: ignore[arg-type]
 
+    def test_an_unrecognised_template_is_not_shown_as_a_step_name(self):
+        """A real run returned classification "0.0 Unrecognized", which is
+        AiZynthFinder saying it has no name for the template."""
+        tree = {
+            "type": "mol",
+            "smiles": TARGET,
+            "in_stock": False,
+            "children": [
+                {
+                    "type": "reaction",
+                    "metadata": {"classification": "0.0 Unrecognized"},
+                    "children": [{"type": "mol", "smiles": "CCO", "in_stock": True}],
+                }
+            ],
+        }
+        assert parse_route_tree(tree).steps[0].transformation == "Unnamed step"
+
+    def test_drops_the_reaction_class_code_from_the_name(self):
+        tree = {
+            "type": "mol",
+            "smiles": TARGET,
+            "in_stock": False,
+            "children": [
+                {
+                    "type": "reaction",
+                    "metadata": {"classification": "1.7.9 Williamson ether synthesis"},
+                    "children": [{"type": "mol", "smiles": "CCO", "in_stock": True}],
+                }
+            ],
+        }
+        assert parse_route_tree(tree).steps[0].transformation == "Williamson ether synthesis"
+
     def test_survives_an_unlabelled_reaction(self):
         tree = {
             "type": "mol",

@@ -59,6 +59,9 @@ def create_app(settings: Settings | None = None, finder_factory: Callable[[], An
         config_path=config.config_path,
         finder_factory=finder_factory,
         route_limit=config.route_limit,
+        expansion_policy=config.expansion_policy,
+        filter_policy=config.filter_policy,
+        stock=config.stock,
     )
 
     application = FastAPI(
