@@ -1,0 +1,101 @@
+# Local development stack.
+#
+# Production differs in three ways that matter:
+#   - Every port below is bound to 127.0.0.1 (security review M5).
+#   - Qdrant and Postgres run in an Indian cloud region (DPDP Act data
+#     residency), not on a laptop.
+#   - The LLM runs on vLLM with a GPU, not Ollama.
+#   - Postgres and Temporal hold job state; the API's in-memory job store
+#     here is a placeholder.
+
+services:
+  qdrant:
+    image: qdrant/qdrant:v1.12.4
+    ports:
+      - "127.0.0.1:6333:6333"
+      - "127.0.0.1:6334:6334"
+    volumes:
+      - qdrant_data:/qdrant/storage
+    environment:
+      QDRANT__SERVICE__ENABLE_TLS: "false"
+      # Security review M5: no unauthenticated vector store.
+      QDRANT__SERVICE__API_KEY: ${QDRANT_API_KEY:?set QDRANT_API_KEY}
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c ':> /dev/tcp/127.0.0.1/6333' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: sanjeevani
+      POSTGRES_USER: sanjeevani
+      # Development only. Production reads this from a secret store.
+      POSTGRES_PASSWORD: dev-only-password
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sanjeevani"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Local LLM serving. Pull a model after the stack is up:
+  #   docker compose exec ollama ollama pull qwen2.5:14b-instruct
+  ollama:
+    image: ollama/ollama:latest
+    ports:
+      - "127.0.0.1:11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+
+  # Retrosynthesis. Its own image because AiZynthFinder needs Python 3.10 to
+  # 3.12 and the API runs on 3.13. Model files are a separate download:
+  #   docker compose run --rm route-worker download_public_data /models
+  route-worker:
+    build:
+      context: ./route-worker
+    ports:
+      - "127.0.0.1:8090:8090"
+    environment:
+      AIZYNTH_CONFIG_PATH: /models/config.yml
+      AIZYNTH_INTERNAL_TOKEN: ${INTERNAL_TOKEN:?set INTERNAL_TOKEN}
+    volumes:
+      - route_models:/models
+
+  api:
+    build:
+      context: ./backend
+    ports:
+      # Only the frontend proxy should reach the API (security review H1).
+      - "127.0.0.1:8080:8080"
+    environment:
+      SANJEEVANI_QDRANT_URL: http://qdrant:6333
+      SANJEEVANI_OLLAMA_BASE_URL: http://ollama:11434/v1
+      SANJEEVANI_LLM_PROVIDER: ollama
+      SANJEEVANI_EMBEDDING_PROVIDER: local
+      SANJEEVANI_EPHEMERAL_DOCUMENTS: "true"
+      SANJEEVANI_QDRANT_API_KEY: ${QDRANT_API_KEY}
+      SANJEEVANI_INTERNAL_TOKEN: ${INTERNAL_TOKEN:?set INTERNAL_TOKEN}
+      SANJEEVANI_REGISTRY_SALT: ${REGISTRY_SALT:?set REGISTRY_SALT}
+      SANJEEVANI_ROUTE_BACKEND: worker
+      SANJEEVANI_ROUTE_WORKER_URL: http://route-worker:8090
+      SANJEEVANI_ROUTE_WORKER_TOKEN: ${INTERNAL_TOKEN}
+    depends_on:
+      qdrant:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    volumes:
+      # Model cache, so restarts do not re-download BGE-M3.
+      - hf_cache:/root/.cache/huggingface
+
+volumes:
+  route_models:
+  qdrant_data:
+  postgres_data:
+  ollama_data:
+  hf_cache:

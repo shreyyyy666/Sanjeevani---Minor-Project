@@ -1,0 +1,36 @@
+# Dependencies
+node_modules/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+
+# Builds
+.next/
+out/
+dist/
+*.tsbuildinfo
+next-env.d.ts
+
+# Test output
+test-results/
+playwright-report/
+.pytest_cache/
+coverage/
+backend/loadtest/results/
+
+# Secrets and local config
+.env
+.env.*
+!.env.example
+
+# Retrosynthesis model files: about 1 GB, fetched with download_public_data
+models/
+*.onnx
+*.hdf5
+
+# Editors and OS
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

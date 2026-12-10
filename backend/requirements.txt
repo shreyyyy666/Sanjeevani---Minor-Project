@@ -1,0 +1,33 @@
+# Core
+pydantic>=2.14
+pydantic-settings>=2.16
+pydantic-ai-slim[openai]>=2.80
+fastapi>=0.120
+uvicorn[standard]>=0.56
+python-multipart>=0.0.34
+httpx>=0.29
+
+# Chemistry
+rdkit>=2026.3
+# Chemical name to structure, offline. Wraps OPSIN; needs a JRE on PATH.
+py2opsin>=1.0
+
+# Retrieval
+qdrant-client>=1.20
+numpy>=2.0
+
+# Documents
+pymupdf>=2.0
+pymupdf4llm>=2.0
+
+# Crypto (registry commitments)
+cryptography>=51.0
+
+# Local embeddings and reranking. Heavy (pulls torch), so kept separate:
+#   pip install -r requirements-ml.txt
+# Without it the code falls back to a hashing embedder and skips reranking,
+# which is fine for development but NOT for real retrieval.
+
+# Tests
+pytest>=9.0
+pytest-asyncio>=1.5

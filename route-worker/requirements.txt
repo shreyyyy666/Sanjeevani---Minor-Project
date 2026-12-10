@@ -1,0 +1,14 @@
+# AiZynthFinder supports Python 3.10 to 3.12 only, which is why this worker
+# exists as its own image: the API runs on 3.13 and cannot import it.
+# MIT licensed, runs locally, no per-call cost.
+aizynthfinder>=4.3,<5
+
+# The service around it.
+fastapi>=0.115
+uvicorn[standard]>=0.30
+pydantic>=2.8
+pydantic-settings>=2.4
+
+# Tests
+pytest>=8.0
+httpx>=0.27

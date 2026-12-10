@@ -1,0 +1,16 @@
+# Local embedding and reranking models. Large download (~2.5 GB with torch).
+#
+# These keep unpublished manuscripts inside the institution's network, which
+# is the default posture: sending a draft paper to a hosted embedding API is
+# itself a disclosure risk.
+#
+#   BAAI/bge-m3            dense + sparse, 8k context, multilingual
+#   BAAI/bge-reranker-v2-m3  cross-encoder for the rerank stage
+sentence-transformers>=3.0
+torch>=2.4
+
+# Optional, for structure extraction from images and names. Install when the
+# extraction pipeline moves past author-supplied SMILES:
+#   py2opsin          IUPAC name -> SMILES (wraps OPSIN, needs Java)
+#   decimer-segmentation / molscribe   structure image -> SMILES
+# Both are research-grade; measure them on the benchmark before trusting them.
