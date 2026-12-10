@@ -67,6 +67,19 @@ Three real defects the run exposed, all fixed:
 | `PolicyException: No expansion policy selected` | The config lists models but they must be selected. `_select()` now switches on one expansion policy and every filter and stock, configurable |
 | Step names read `0.0 Unrecognized` | That is AiZynthFinder saying it has no name. Shown as "Unnamed step", and the class code is stripped from real names |
 
+Then run through the product itself: pasting an aspirin methods section into
+`/workspace/new` and pressing "How could this be made?" returned **12 routes**
+through the full chain, browser to Next proxy to API to worker to
+AiZynthFinder and back.
+
+The hazard screen proved itself on output nobody wrote for it: one route goes
+through **acetyl chloride**, and the acyl halide rule flagged it as corrosive
+and moisture sensitive. That rule was written from first principles against
+SMARTS, never against this route.
+
+**Still not covered:** a target the search cannot solve, a worker that dies
+mid-search, and concurrent searches under load.
+
 ## Phase 1 — Deadline checker live (weeks 1–3)
 
 **Goal:** anyone can learn their real filing deadline in seconds, with no account and no upload. This alone changes behaviour, and it's the cheapest thing to ship.
