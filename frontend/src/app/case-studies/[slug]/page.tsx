@@ -7,8 +7,6 @@ import { MarginNote, PageShell } from "@/components/PageShell";
 import { CASES, getCase } from "@/lib/cases";
 import { PAGES, SITE } from "@/lib/site";
 
-// Unknown slugs fall through to notFound() below. (`dynamicParams` isn't
-// allowed with cacheComponents.)
 export function generateStaticParams() {
   return CASES.map((c) => ({ slug: c.slug }));
 }
@@ -53,15 +51,15 @@ export default async function CaseStudyPage({ params }: PageProps<"/case-studies
         <div className="grid content-start gap-10 lg:col-span-7">
           <section className="grid gap-3">
             <h2 className="heading-5">The situation</h2>
-            <p className="body-3 max-w-[62ch]">{item.situation}</p>
+            <p className="body-3 max-w-[62ch] text-ink2">{item.situation}</p>
           </section>
           <section className="grid gap-3">
             <h2 className="heading-5">What the check finds</h2>
-            <p className="body-3 max-w-[62ch]">{item.finding}</p>
+            <p className="body-3 max-w-[62ch] text-ink2">{item.finding}</p>
           </section>
           <section className="grid gap-3">
             <h2 className="heading-5">What to do</h2>
-            <p className="body-3 max-w-[62ch]">{item.action}</p>
+            <p className="body-3 max-w-[62ch] text-ink2">{item.action}</p>
           </section>
           <p>
             <Link href="/check" className="btn-primary">
@@ -70,8 +68,8 @@ export default async function CaseStudyPage({ params }: PageProps<"/case-studies
           </p>
         </div>
 
-        <aside className="grid content-start gap-2 lg:col-span-4 lg:col-start-9">
-          <p className="heading-2 tabular-nums text-teal">{item.figure.value}</p>
+        <aside className="card grid content-start gap-2 lg:col-span-4 lg:col-start-9">
+          <p className="heading-2 tabular-nums text-accent-ink">{item.figure.value}</p>
           <p className="body-3">{item.figure.caption}</p>
           {item.source && <MarginNote>Source: {item.source}</MarginNote>}
         </aside>

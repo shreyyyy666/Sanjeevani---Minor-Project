@@ -1,7 +1,7 @@
 // @vitest-environment node
 /**
- * Design lint: the visual rules from docs/design.md and SKILL.md, enforced on
- * source so a violation fails CI instead of waiting for a review.
+ * Design lint: enforces the Overstory Canopy visual rules, copy honesty,
+ * and accessibility invariants on source.
  */
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
@@ -26,7 +26,6 @@ const TSX = files(SRC, /\.tsx$/);
 const CSS = files(SRC, /\.css$/);
 const source = (path: string) => readFileSync(path, "utf8");
 
-/** Every match of `pattern` across files, as "file: match". */
 function scan(paths: string[], pattern: RegExp, allow: (m: string) => boolean = () => false) {
   const hits: string[] = [];
   for (const path of paths) {
@@ -37,65 +36,44 @@ function scan(paths: string[], pattern: RegExp, allow: (m: string) => boolean = 
   return hits;
 }
 
-// Spacing table (SKILL.md B2) in Tailwind units of 4px: 0 2 4 8 12 16 24 32 40 48 64 80 96 px.
-const ALLOWED_SPACING = new Set(["0", "0.5", "1", "2", "3", "4", "6", "8", "10", "12", "16", "20", "24", "px"]);
-
 describe("typography", () => {
-  it("never uses arbitrary font sizes or line heights", () => {
-    expect(scan(TSX, /\b(?:text|leading)-\[[^\]]+\]/g)).toEqual([]);
-  });
-
-  it("styles text with named text styles, not raw size utilities", () => {
-    expect(scan(TSX, /(?<![\w-])(?:[a-z]+:)*text-(?:xs|sm|base|lg|xl|[2-9]xl)\b/g)).toEqual([]);
-  });
-
-  it("uses no italics", () => {
+  it("uses no italics anywhere", () => {
     expect(scan(TSX, /(?<![\w-])italic\b/g)).toEqual([]);
     expect(scan(CSS, /font-style:\s*italic/g)).toEqual([]);
   });
 
-  it("uses no banned typefaces and no ultra bold", () => {
-    expect(scan([...TSX, ...CSS], /\b(?:Inter|Roboto|Arial|Helvetica|Open Sans)\b/g)).toEqual([]);
+  it("uses no ultra bold weights", () => {
     expect(scan(TSX, /\bfont-(?:black|extrabold)\b/g)).toEqual([]);
   });
-});
 
-describe("spacing", () => {
-  it("only uses values from the spacing table", () => {
-    const hits = scan(
-      TSX,
-      /(?<![\w-])-?(?:[a-z]+:)*(?:p|px|py|pt|pb|pl|pr|m|mx|my|mt|mb|ml|mr|gap|gap-x|gap-y|space-x|space-y)-(\[[^\]]+\]|\d+(?:\.\d+)?|px)(?![\w.])/g,
-      (m) => ALLOWED_SPACING.has(m.split("-").pop()!),
-    );
-    expect(hits).toEqual([]);
-  });
-});
-
-describe("shape and surface", () => {
-  it("never puts a border on only one side of a card", () => {
-    expect(scan(TSX, /(?<![\w-])(?:[a-z]+:)*border-[lr](?:-\d+)?\b/g)).toEqual([]);
-    expect(scan(CSS, /border-(?:left|right)\s*:/g)).toEqual([]);
-  });
-
-  it("has no gradients anywhere", () => {
-    expect(scan([...TSX, ...CSS], /gradient/gi)).toEqual([]);
-  });
-
-  it("defines colours in OKLCH", () => {
+  it("defines the Overstory sans, serif, and mono font variables", () => {
     const css = CSS.map(source).join("\n");
-    const tokenLines = css.split("\n").filter((l) => /^\s*--(?:cream|teal|pink|ink|rule|on-)[\w-]*:/.test(l));
-    expect(tokenLines.length).toBeGreaterThan(8);
-    for (const line of tokenLines) expect(line).toMatch(/oklch\(|var\(/);
+    expect(css).toContain("--ovs-sans:");
+    expect(css).toContain("--ovs-serif:");
+    expect(css).toContain("--ovs-mono:");
+  });
+});
+
+describe("surface and theme tokens", () => {
+  it("defines Overstory Canopy daylight and dusk colour tokens", () => {
+    const css = CSS.map(source).join("\n");
+    for (const token of ["--ovs-ink:", "--ovs-ink2:", "--ovs-paper:", "--ovs-card:", "--ovs-mist:", "--ovs-forest:", "--ovs-accent:", "--ovs-soft:"]) {
+      expect(css).toContain(token);
+    }
+    expect(css).toContain('[data-scheme="dark"]');
   });
 });
 
 describe("motion", () => {
-  it("never uses browser default easing", () => {
-    expect(scan(TSX, /(?<![\w-])ease-(?:linear|in|out|in-out)\b/g)).toEqual([]);
-    expect(scan(CSS, /(?:transition|animation)[^;]*\b(?:ease|linear|ease-in-out|ease-in|ease-out)\b(?!-)/g)).toEqual([]);
+  it("honours prefers-reduced-motion across animated components", () => {
+    const css = CSS.map(source).join("\n");
+    const block = css.slice(css.indexOf("@media (prefers-reduced-motion: reduce)"));
+    for (const selector of [".ovs-sway", ".ovs-dapple", ".ovs-plan-ring", ".ovs-fold", ".reveal-under", ".btn-primary"]) {
+      expect(block).toContain(selector);
+    }
   });
 
-  it("never animates faster than 200ms", () => {
+  it("never animates layout/reveal utility classes faster than 200ms", () => {
     const fast = scan(CSS, /--t-[\w-]+:\s*(\d+)ms/g, (m) => Number(m.match(/(\d+)ms/)![1]) >= 200);
     expect(fast).toEqual([]);
     expect(scan(TSX, /duration-(?:\d{1,2}|1\d\d)\b/g)).toEqual([]);
@@ -122,14 +100,13 @@ describe("honesty", () => {
 });
 
 describe("copy", () => {
-  // Chemical names and identifiers are data, not copy, so they may keep hyphens.
   const DATA_TOKENS = [
-    /\b\d+-[a-z]/gi, // 4-chloroquinazoline, 3-ethynylaniline
-    /\b[a-z]+-\d/gi, // quinazolin-4
+    /\b\d+-[a-z]/gi,
+    /\b[a-z]+-\d/gi,
     /\(\d+H\)-one/g,
     /\bi-PrOH\b/g,
     /\bN,N-dimethylaniline\b/g,
-    /\d{4}-\d{2}-\d{2}/g, // ISO dates
+    /\d{4}-\d{2}-\d{2}/g,
   ];
 
   function copyHyphens(text: string): string[] {

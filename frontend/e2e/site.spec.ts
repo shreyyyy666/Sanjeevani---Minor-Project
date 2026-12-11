@@ -35,18 +35,15 @@ test.describe("every page", () => {
       const response = await page.goto(path);
       expect(response?.status()).toBe(200);
 
-      // One h1, a real title and description, a canonical and a share image.
       await expect(page.locator("h1")).toHaveCount(1);
       expect((await page.title()).length).toBeGreaterThan(10);
       expect((await meta(page, 'meta[name="description"]'))?.length).toBeGreaterThan(60);
       expect(await meta(page, 'meta[property="og:image"]')).toContain("/opengraph-image");
 
-      // Breadcrumbs everywhere but home.
       const crumbs = page.getByRole("navigation", { name: "Breadcrumb" });
       if (path === "/") await expect(crumbs).toHaveCount(0);
       else await expect(crumbs).toBeVisible();
 
-      // Every image has alt text (empty alt is allowed for decoration).
       const missingAlt = await page.locator("img:not([alt])").count();
       expect(missingAlt).toBe(0);
     });
@@ -68,9 +65,6 @@ test.describe("every page", () => {
 test.describe("accessibility", () => {
   for (const path of PAGES) {
     test(`${path} has no serious or critical axe violations`, async ({ page }) => {
-      // Reduced motion renders the settled page: no section mid-fade, and the
-      // tagline at full ink. Its animated muted start (SKILL.md B11) is a
-      // transition, and the test below checks it ends at full contrast.
       await page.emulateMedia({ reducedMotion: "reduce" });
       await page.goto(path);
       const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
@@ -78,72 +72,72 @@ test.describe("accessibility", () => {
       expect(serious.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(", ")}`)).toEqual([]);
     });
   }
+
+  test("dusk theme has no serious or critical axe violations on home and workspace", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/");
+    await page.getByRole("button", { name: "Switch to dusk" }).click();
+    await expect(page.locator(".ovs-root")).toHaveAttribute("data-scheme", "dark");
+
+    for (const path of ["/", "/workspace/new", "/check"]) {
+      await page.goto(path);
+      await expect(page.locator(".ovs-root")).toHaveAttribute("data-scheme", "dark");
+      const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
+      const serious = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
+      expect(serious.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(", ")}`), path).toEqual([]);
+    }
+  });
 });
 
-test.describe("design rules hold in the rendered page", () => {
-  test("no gradients, no Inter, no emoji in navigation", async ({ page }) => {
+test.describe("Overstory Canopy design rules hold in the rendered page", () => {
+  test("canopy photo loads, no emoji in navigation, and Overstory typography applies", async ({ page }) => {
     await page.goto("/");
-    const offenders = await page.evaluate(() => {
-      const found: string[] = [];
-      for (const el of Array.from(document.querySelectorAll("*"))) {
-        const style = getComputedStyle(el);
-        if (/gradient/.test(style.backgroundImage)) found.push(`gradient on ${el.tagName}.${el.className}`);
-        if (/\binter\b/i.test(style.fontFamily)) found.push(`Inter on ${el.tagName}`);
-      }
-      return found;
-    });
-    expect(offenders).toEqual([]);
+    await expect(page.locator("[data-hero] [data-photo]")).toBeVisible();
 
-    // Read both navs by selector: on phones the main nav is display:none.
     const navText = (await page.locator('nav[aria-label="Main"], nav[aria-label="Mobile"]').allTextContents()).join(" ");
     expect(navText.length).toBeGreaterThan(10);
     expect(navText).not.toMatch(/\p{Extended_Pictographic}/u);
+
+    const heroFont = await page.locator("h1").evaluate((el) => getComputedStyle(el).fontFamily);
+    expect(heroFont.toLowerCase()).toMatch(/inter/);
   });
 
-  test("at most one primary button is visible at a time", async ({ page }) => {
+  test("daylight and dusk theme switch updates root attributes and persists", async ({ page }) => {
     await page.goto("/");
-    const height = page.viewportSize()!.height;
-    for (let y = 0; y < 6000; y += height / 2) {
-      await page.evaluate((top) => window.scrollTo(0, top), y);
-      const visible = await page.locator(".btn-primary").evaluateAll(
-        (els, h) =>
-          els.filter((el) => {
-            const r = el.getBoundingClientRect();
-            const s = getComputedStyle(el);
-            const hidden = el.closest('[data-visible="false"]') || s.visibility === "hidden";
-            return !hidden && r.bottom > 0 && r.top < h && r.width > 0;
-          }).length,
-        height,
-      );
-      expect(visible, `at scroll ${y}`).toBeLessThanOrEqual(1);
-    }
+    const toggle = page.getByRole("button", { name: /switch to dusk/i });
+    await toggle.click();
+    await expect(page.locator(".ovs-root")).toHaveAttribute("data-scheme", "dark");
+    await page.reload();
+    await expect(page.locator(".ovs-root")).toHaveAttribute("data-scheme", "dark");
   });
 
-  test("fluorescent pink is never used as text on cream (2.66:1)", async ({ page }) => {
+  test("Overstory interactive sections respond cleanly", async ({ page }) => {
     await page.goto("/");
-    const pinkText = await page.evaluate(() =>
-      Array.from(document.querySelectorAll("body *"))
-        .filter((el) => el.childNodes.length && Array.from(el.childNodes).some((n) => n.nodeType === 3 && n.textContent!.trim()))
-        .filter((el) => getComputedStyle(el).color === "oklch(0.654 0.196 1.6)" || getComputedStyle(el).color === "rgb(234, 79, 136)")
-        .map((el) => el.textContent!.trim().slice(0, 40)),
-    );
-    expect(pinkText).toEqual([]);
+
+    // Capabilities accordion opens
+    const capBtn = page.getByRole("button", { name: /filing deadline clock/i });
+    await capBtn.scrollIntoViewIfNeeded();
+    await expect(capBtn).toHaveAttribute("aria-expanded", "false");
+    await capBtn.click();
+    await expect(capBtn).toHaveAttribute("aria-expanded", "true");
+
+    // Quote switcher advances
+    const nextQuote = page.getByRole("button", { name: "Next statement" });
+    await nextQuote.scrollIntoViewIfNeeded();
+    await nextQuote.click();
+    await expect(page.getByText("Patents Act, 1970").first()).toBeVisible();
+
+    // Mode toggle switches Individual lab <-> University TTO
+    const ttoBtn = page.getByRole("button", { name: /university tto/i });
+    await ttoBtn.scrollIntoViewIfNeeded();
+    await ttoBtn.click();
+    await expect(ttoBtn).toHaveAttribute("aria-pressed", "true");
+    const cohortMetric = page.getByText("papers · TTO cohort");
+    await cohortMetric.scrollIntoViewIfNeeded();
+    await expect(cohortMetric).toBeVisible();
   });
 
-  test("uses a single typeface: Geist, with Geist Mono only for data", async ({ page }) => {
-    await page.goto("/");
-    const families = await page.evaluate(() => {
-      const found = new Set<string>();
-      for (const el of Array.from(document.querySelectorAll("body *"))) {
-        const first = getComputedStyle(el).fontFamily.split(",")[0].replace(/['"]/g, "").trim();
-        found.add(first.toLowerCase());
-      }
-      return Array.from(found);
-    });
-    for (const family of families) expect(family).toMatch(/geist/);
-  });
-
-  test("utilities win over base styles: nav links plain, footer links cream on teal", async ({ page, isMobile }) => {
+  test("utilities win over base styles: nav links plain, footer links readable on forest", async ({ page, isMobile }) => {
     await page.goto("/");
     if (!isMobile) {
       const nav = page.getByRole("navigation", { name: "Main" }).getByRole("link").first();
@@ -155,28 +149,6 @@ test.describe("design rules hold in the rendered page", () => {
       page.getByRole("contentinfo").evaluate((el) => getComputedStyle(el).backgroundColor),
     ]);
     expect(link).not.toBe(band);
-    expect(link).not.toMatch(/0\.464|29, 100, 108/); // never teal on teal
-  });
-
-  test("60/30/10: teal and pink bands cover their share of the home page", async ({ page }) => {
-    await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
-    await page.goto("/");
-    // Page height moves while the fonts load, and the measurement is a
-    // fraction of it, so wait for them before reading anything.
-    await page.evaluate(() => document.fonts.ready);
-    const share = await page.evaluate(() => {
-      const total = document.documentElement.scrollHeight;
-      const sum = (sel: string) =>
-        Array.from(document.querySelectorAll(sel)).reduce((n, el) => n + el.getBoundingClientRect().height, 0);
-      return { teal: sum(".band-teal:not(.reveal-under)") / total, pink: sum(".band-pink") / total };
-    });
-    // Bands only: teal type and the pink buttons and markers add their share
-    // on top, so these floors sit below the design targets of 30 and 10 on
-    // purpose. They catch a band being dropped, not a few pixels of drift.
-    expect(share.teal).toBeGreaterThanOrEqual(0.2);
-    expect(share.teal).toBeLessThanOrEqual(0.4);
-    expect(share.pink).toBeGreaterThanOrEqual(0.05);
-    expect(share.pink).toBeLessThanOrEqual(0.15);
   });
 
   test("mobile menu covers the whole screen", async ({ page, isMobile }) => {
@@ -198,25 +170,6 @@ test.describe("design rules hold in the rendered page", () => {
     expect(italic).toBe(0);
   });
 
-  test("has a tagline reveal section of at least two lines", async ({ page }) => {
-    await page.goto("/");
-    const tagline = page.getByRole("heading", { name: /File first\. Publish second\./ });
-    await expect(tagline).toBeVisible();
-    expect(await tagline.locator("br").count()).toBeGreaterThanOrEqual(1);
-  });
-
-  test("tagline words reach full contrast once scrolled into view", async ({ page }) => {
-    await page.goto("/");
-    const words = page.getByTestId("tagline-word");
-    const count = await words.count();
-    for (let i = 0; i < count; i++) {
-      await words.nth(i).scrollIntoViewIfNeeded();
-      await page.mouse.wheel(0, 120);
-    }
-    await expect(words.last()).toHaveAttribute("data-active", "true");
-    await expect.poll(() => words.evaluateAll((els) => els.every((e) => e.getAttribute("data-active") === "true"))).toBe(true);
-  });
-
   test("footer links to privacy and terms; nav marks the current page", async ({ page, isMobile }) => {
     await page.goto("/faq");
     await expect(page.getByRole("contentinfo").getByRole("link", { name: "Privacy policy" })).toBeVisible();
@@ -232,7 +185,7 @@ test.describe("design rules hold in the rendered page", () => {
   test("no horizontal overflow at 390px", async ({ browser }) => {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
     const page = await context.newPage();
-    for (const path of ["/", "/how-it-works", "/pilot", "/case-studies"]) {
+    for (const path of ["/", "/how-it-works", "/pilot", "/case-studies", "/workspace/new"]) {
       await page.goto(path);
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       expect(overflow, path).toBeLessThanOrEqual(0);
@@ -242,26 +195,27 @@ test.describe("design rules hold in the rendered page", () => {
 });
 
 test.describe("the deadline checker", () => {
-  test("the primary action is above the fold", async ({ page }) => {
+  test("hero action is above the fold", async ({ page }) => {
     await page.goto("/");
-    const button = page.getByRole("button", { name: "Check my deadline" });
-    const box = await button.boundingBox();
+    const action = page.locator("#hero").getByRole("link", { name: "Start an analysis" });
+    const box = await action.boundingBox();
     expect(box).not.toBeNull();
     expect(box!.y + box!.height).toBeLessThanOrEqual(page.viewportSize()!.height);
   });
 
-  test("the primary action is above the fold on a small phone (375x667)", async ({ browser }) => {
+  test("hero action is above the fold on a small phone (375x667)", async ({ browser }) => {
     const context = await browser.newContext({ viewport: { width: 375, height: 667 }, isMobile: true });
     const page = await context.newPage();
     await page.goto("/");
-    const box = await page.getByRole("button", { name: "Check my deadline" }).boundingBox();
+    const box = await page.locator("#hero").getByRole("link", { name: "Start an analysis" }).boundingBox();
+    expect(box).not.toBeNull();
     expect(box!.y + box!.height).toBeLessThanOrEqual(667);
     await context.close();
   });
 
   test("returns a deadline from the API", async ({ page }) => {
     await page.route("**/api/clock", (route) => route.fulfill({ json: CLOCK_OK }));
-    await page.goto("/");
+    await page.goto("/check");
     await page.getByLabel("What has been made public?").selectOption("journal_article");
     await page.getByLabel(/when was it, or when will it be/i).fill("2027-01-15");
     await page.getByRole("button", { name: "Check my deadline" }).click();
@@ -273,10 +227,8 @@ test.describe("the deadline checker", () => {
   });
 
   test("shows a recoverable message when the backend is down", async ({ page }) => {
-    // No mock: BACKEND_URL points at a closed port, so this hits the real proxy route.
     await page.goto("/check");
     await page.getByRole("button", { name: "Check my deadline" }).click();
-    // Next's route announcer is also role="alert", so match by text.
     await expect(page.getByRole("alert").filter({ hasText: /try again/i })).toBeVisible();
   });
 });
@@ -290,7 +242,7 @@ test.describe("sticky mobile CTA", () => {
       return;
     }
     await expect(bar).toHaveAttribute("data-visible", "false");
-    await page.evaluate(() => window.scrollTo(0, 1600));
+    await page.evaluate(() => window.scrollTo(0, 2600));
     await expect(bar).toHaveAttribute("data-visible", "true");
   });
 });
@@ -446,7 +398,6 @@ test.describe("the analysis workspace", () => {
     await expect(page.getByRole("list", { name: /molecules found/i })).toBeVisible();
     await expect(page.getByText("C8H5ClN2").first()).toBeVisible();
     await expect(page.getByTestId("structure-drawing").locator("svg")).toBeVisible();
-    // A label with no structure must be surfaced, not quietly dropped.
     await expect(page.getByRole("region", { name: /needs a structure/i }).getByText("7b")).toBeVisible();
 
     await page.getByRole("button", { name: /how could this be made/i }).click();
@@ -484,7 +435,6 @@ test.describe("the analysis workspace", () => {
     await page.getByLabel(/paste the text/i).fill(METHODS);
     await page.getByRole("button", { name: "Find the molecules" }).click();
 
-    // Next's route announcer is also role="alert", so match on the text.
     await expect(page.getByRole("alert").filter({ hasText: /could not read/i })).toBeVisible();
     await expect(page.getByLabel(/paste the text/i)).toHaveValue(METHODS);
   });

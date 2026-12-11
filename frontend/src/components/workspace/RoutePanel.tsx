@@ -3,7 +3,13 @@
 import { Warning } from "@phosphor-icons/react";
 import { useState } from "react";
 
-import { parseRoutes, type DetectedMolecule, type Feasibility, type RouteResult, type SynthesisRoute } from "@/lib/analysis";
+import {
+  parseRoutes,
+  type DetectedMolecule,
+  type Feasibility,
+  type RouteResult,
+  type SynthesisRoute,
+} from "@/lib/analysis";
 
 const VERDICTS: Record<Feasibility["verdict"], { label: string; strong: boolean }> = {
   already_available: { label: "Already available to buy", strong: false },
@@ -15,11 +21,7 @@ const VERDICTS: Record<Feasibility["verdict"], { label: string; strong: boolean 
 const GENERIC_ERROR = "The route search could not be reached. Try again in a minute.";
 
 /**
- * How the molecule could be made.
- *
- * The search runs only when asked: it is a tree search on a worker, not a
- * lookup. An empty result is shown as an empty result, never as proof that
- * a molecule cannot be made.
+ * On-demand retrosynthesis search via /api/analysis/routes.
  */
 export function RoutePanel({ molecule }: { molecule: DetectedMolecule }) {
   const [result, setResult] = useState<RouteResult | null>(null);
@@ -61,16 +63,16 @@ export function RoutePanel({ molecule }: { molecule: DetectedMolecule }) {
           onClick={search}
           disabled={busy}
           aria-busy={busy}
-          className="button-sm rounded-lg border border-rule px-3 py-2 text-teal transition-colors duration-300 ease-base hover:border-teal disabled:cursor-progress"
+          className="ovs-btn ovs-btn-line h-10 px-4 text-sm disabled:cursor-progress"
         >
           {busy ? "Searching for a route…" : "How could this be made?"}
         </button>
       </div>
 
       {!result && !busy && !error && (
-        <p className="body-3">
-          Searching asks a retrosynthesis engine for routes back to purchasable starting materials, then judges
-          each one on length, availability and handling.
+        <p className="body-3 text-ink2">
+          Searching asks a retrosynthesis engine for routes back to purchasable starting materials, then judges each one
+          on length, availability and handling.
         </p>
       )}
 
@@ -88,9 +90,7 @@ export function RoutePanel({ molecule }: { molecule: DetectedMolecule }) {
         </p>
       )}
 
-      {result && result.status !== "ready" && (
-        <p className="alert body-3">{result.message}</p>
-      )}
+      {result && result.status !== "ready" && <p className="alert body-3">{result.message}</p>}
 
       {result?.status === "ready" &&
         result.routes.map((entry, index) => (
@@ -104,13 +104,13 @@ function RouteCard({ route, feasibility }: { route: SynthesisRoute; feasibility:
   const verdict = VERDICTS[feasibility.verdict];
 
   return (
-    <article className="grid gap-4 rounded-xl border border-rule p-4">
+    <article className="settle grid gap-4 rounded-2xl border border-line bg-sunk/40 p-5">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <span
           className={
             verdict.strong
-              ? "button-sm rounded-md bg-pink px-2 py-1 text-on-pink"
-              : "button-sm rounded-md border border-teal px-2 py-1 text-teal"
+              ? "button-sm rounded-full bg-soft px-3 py-1 text-[#10150d]"
+              : "button-sm rounded-full border border-accent-ink px-3 py-1 text-accent-ink"
           }
         >
           {verdict.label}
@@ -125,7 +125,7 @@ function RouteCard({ route, feasibility }: { route: SynthesisRoute; feasibility:
       <ol className="grid gap-3">
         {route.steps.map((step) => (
           <li key={step.number} className="grid grid-cols-[2rem_1fr] gap-x-3">
-            <span className="body-1 tabular-nums text-teal" aria-hidden="true">
+            <span className="body-1 tabular-nums text-accent-ink" aria-hidden="true">
               {step.number}
             </span>
             <div className="grid gap-1">
@@ -139,15 +139,15 @@ function RouteCard({ route, feasibility }: { route: SynthesisRoute; feasibility:
       </ol>
 
       {feasibility.hazards.length > 0 && (
-        <div className="grid gap-2 rounded-lg bg-cream-sunk p-3">
-          <h3 className="title-4 flex items-center gap-2">
+        <div className="grid gap-2 rounded-xl border border-danger/30 bg-card p-3.5">
+          <h3 className="title-4 flex items-center gap-2 text-danger">
             <Warning size={16} aria-hidden="true" />
             Handle with care
           </h3>
           <ul className="grid gap-2">
             {feasibility.hazards.map((hazard, index) => (
               <li key={`${hazard.rule}-${index}`} className="caption-2">
-                <span className="font-mono">{hazard.smiles}</span>: {hazard.reason}
+                <span className="font-mono text-ink">{hazard.smiles}</span>: {hazard.reason}
               </li>
             ))}
           </ul>
@@ -155,8 +155,8 @@ function RouteCard({ route, feasibility }: { route: SynthesisRoute; feasibility:
       )}
 
       <p className="caption-2">
-        Sourcing in India is <span className="title-4">not checked</span> ({feasibility.localSourcing}): we hold
-        no supplier data yet, so price and availability here are an open question.
+        Sourcing in India is <span className="title-4 text-ink">not checked</span> ({feasibility.localSourcing}): we
+        hold no supplier data yet, so price and availability here are an open question.
       </p>
 
       <ul className="caption-2 grid gap-1">

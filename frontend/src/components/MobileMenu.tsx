@@ -1,38 +1,42 @@
 "use client";
 
-import { List, X } from "@phosphor-icons/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 
+import { Arrow } from "@/components/canopy/CanopyArt";
+import { useTheme } from "@/components/canopy/ThemeProvider";
 import { NAV, PAGES, type PageKey } from "@/lib/site";
 
-const ITEMS: PageKey[] = [...NAV, "check"];
+const ITEMS: PageKey[] = Array.from(new Set([...NAV, "check", "pilot"]));
 const STEP_MS = 60;
 const DURATION_MS = 200;
-// SKILL.md B7: the whole sequence ends within 400ms, so the last delay is
-// capped at 400 − duration.
 const MAX_DELAY_MS = 400 - DURATION_MS;
 
+const emptySubscribe = () => () => {};
+
 /**
- * Full height menu panel for small screens (SKILL.md B7).
- *
- * The panel is portalled to <body>: the floating header uses
- * backdrop-filter, which makes it the containing block for fixed children,
- * so a panel rendered inside it was trapped in the pill (motion audit, 9).
+ * Full-height mobile menu drawer portalled to <body> so the header's
+ * backdrop-filter cannot trap fixed children, with staggered entrance and
+ * focus return on Escape.
  */
 export function MobileMenu() {
   const [open, setOpen] = useState(false);
-  const [mounted, setMounted] = useState(false);
+  const mounted = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false,
+  );
   const toggleRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
   const pathname = usePathname() ?? "";
+  const { setMenuOpen } = useTheme();
 
   useEffect(() => {
-    // Portals need document.body, which only exists on the client.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setMounted(true);
-  }, []);
+    setMenuOpen(open);
+    return () => setMenuOpen(false);
+  }, [open, setMenuOpen]);
 
   useEffect(() => {
     if (!open) return;
@@ -42,6 +46,17 @@ export function MobileMenu() {
       if (event.key === "Escape") {
         setOpen(false);
         toggleRef.current?.focus();
+      }
+      if (event.key === "Tab" && panelRef.current) {
+        const focusables = Array.from(panelRef.current.querySelectorAll("a,button")) as HTMLElement[];
+        if (!focusables.length) return;
+        if (event.shiftKey && document.activeElement === focusables[0]) {
+          event.preventDefault();
+          focusables[focusables.length - 1].focus();
+        } else if (!event.shiftKey && document.activeElement === focusables[focusables.length - 1]) {
+          event.preventDefault();
+          focusables[0].focus();
+        }
       }
     }
     document.addEventListener("keydown", onKey);
@@ -53,15 +68,14 @@ export function MobileMenu() {
 
   const panel = (
     <div
+      ref={panelRef}
       data-testid="mobile-panel"
       data-open={open}
       inert={!open || undefined}
-      className={`fixed inset-0 z-40 h-dvh bg-cream/95 px-6 pt-24 backdrop-blur-xl transition-opacity duration-300 ease-base md:hidden ${
-        open ? "visible opacity-100" : "invisible opacity-0"
-      }`}
+      className="ovs-sheet inset-0 h-dvh lg:hidden"
     >
       <nav id="mobile-nav" aria-label="Mobile">
-        <ul className="grid gap-2">
+        <ul className="grid gap-3">
           {ITEMS.map((key, i) => {
             const page = PAGES[key];
             const current = pathname === page.path || pathname.startsWith(`${page.path}/`);
@@ -71,14 +85,13 @@ export function MobileMenu() {
                   href={page.path}
                   aria-current={current ? "page" : undefined}
                   onClick={() => setOpen(false)}
-                  className={`menu-link heading-4 block py-2 text-teal ${
-                    current ? "underline decoration-pink decoration-2 underline-offset-8" : "no-underline"
-                  }`}
+                  className="menu-link ovs-sheet-link py-2"
                   style={{
                     transitionDelay: `${Math.min(i * STEP_MS, MAX_DELAY_MS)}ms`,
                     transitionDuration: `${DURATION_MS}ms`,
                   }}
                 >
+                  <span aria-hidden="true">0{i + 1}</span>
                   {page.label}
                 </Link>
               </li>
@@ -86,11 +99,26 @@ export function MobileMenu() {
           })}
         </ul>
       </nav>
+
+      <div className="mt-8">
+        <Link
+          href="/workspace/new"
+          onClick={() => setOpen(false)}
+          className="menu-link ovs-btn ovs-btn-dark"
+          style={{
+            transitionDelay: `${MAX_DELAY_MS}ms`,
+            transitionDuration: `${DURATION_MS}ms`,
+          }}
+        >
+          <span>Open workspace</span>
+          <Arrow />
+        </Link>
+      </div>
     </div>
   );
 
   return (
-    <div className="md:hidden">
+    <div className="lg:hidden">
       <button
         ref={toggleRef}
         type="button"
@@ -98,11 +126,15 @@ export function MobileMenu() {
         aria-controls="mobile-nav"
         aria-label={open ? "Close menu" : "Open menu"}
         onClick={() => setOpen((o) => !o)}
-        className="relative z-50 grid size-11 place-items-center rounded-lg text-teal transition-colors duration-300 ease-base hover:bg-cream-raised-2"
+        className="ovs-icon-btn relative z-50"
       >
         <span className="icon-swap" aria-hidden="true">
-          <List data-active={!open} size={22} weight="regular" />
-          <X data-active={open} size={22} weight="regular" />
+          <svg data-active={!open} className="ovs-svg" viewBox="0 0 24 24" width={20} height={20}>
+            <path d="M4 8h16M4 16h16" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+          </svg>
+          <svg data-active={open} className="ovs-svg" viewBox="0 0 24 24" width={20} height={20}>
+            <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+          </svg>
         </span>
       </button>
       {mounted && createPortal(panel, document.body)}

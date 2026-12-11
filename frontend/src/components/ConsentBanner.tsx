@@ -13,7 +13,7 @@ function readChoice(): Choice | null {
     const value = window.localStorage.getItem(KEY);
     return value === "granted" || value === "denied" ? value : null;
   } catch {
-    return null; // storage blocked: ask again, never assume consent
+    return null;
   }
 }
 
@@ -21,14 +21,10 @@ function saveChoice(choice: Choice) {
   try {
     window.localStorage.setItem(KEY, choice);
   } catch {
-    // Storage blocked. The choice holds for this visit only.
+    // Storage blocked.
   }
 }
 
-/**
- * Analytics load only after an explicit yes (DPDP Act). Accept and Decline
- * look the same: neither is styled as the primary button, so there's no nudge.
- */
 export function ConsentBanner({ gaId }: { gaId: string | undefined }) {
   const [choice, setChoice] = useState<Choice | null>(null);
   const [ready, setReady] = useState(false);
@@ -50,8 +46,7 @@ export function ConsentBanner({ gaId }: { gaId: string | undefined }) {
     setChoice(next);
   }
 
-  const choiceButton =
-    "button-sm rounded-lg border border-rule bg-cream-raised-2 px-3 py-2 text-ink transition-colors duration-300 ease-base hover:border-teal";
+  const choiceButton = "ovs-btn ovs-btn-line h-10 px-4 text-sm";
 
   return (
     <>
@@ -65,13 +60,13 @@ export function ConsentBanner({ gaId }: { gaId: string | undefined }) {
         <section
           role="region"
           aria-label="Cookies and analytics"
-          className="fixed inset-x-4 bottom-4 z-50 mx-auto max-w-xl rounded-2xl border border-rule bg-cream-raised p-4 md:inset-x-auto md:right-6"
+          className="card fixed inset-x-4 bottom-4 z-50 mx-auto max-w-xl shadow-xl md:inset-x-auto md:right-6"
         >
           <p className="body-6">
             We&apos;d like to count page visits with Google Analytics. It never sees what you type into the checker.{" "}
             <Link href="/privacy">Privacy policy</Link>
           </p>
-          <div className="mt-4 flex gap-3">
+          <div className="mt-4 flex flex-wrap gap-3">
             <button type="button" onClick={() => decide("granted")} className={choiceButton}>
               Accept analytics
             </button>
@@ -85,21 +80,17 @@ export function ConsentBanner({ gaId }: { gaId: string | undefined }) {
   );
 }
 
-/**
- * Lets a visitor change their mind later (content audit, 17): clears the
- * stored choice, unloads analytics on the next render and reopens the banner.
- */
 export function CookieSettingsButton({ className = "" }: { className?: string }) {
   function reset() {
     try {
       window.localStorage.removeItem(KEY);
     } catch {
-      // Storage blocked: nothing stored to clear.
+      // Storage blocked.
     }
     window.dispatchEvent(new Event(RESET_EVENT));
   }
   return (
-    <button type="button" onClick={reset} className={`body-6 underline underline-offset-4 ${className}`}>
+    <button type="button" onClick={reset} className={className}>
       Cookie settings
     </button>
   );

@@ -4,9 +4,8 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 /**
- * One action, pinned to the bottom on phones. It appears once the hero's
- * own button has scrolled away and steps aside when the page end CTA is on
- * screen, so there is never more than one primary button in view.
+ * One action, pinned to the bottom on phones. Appears once the hero scrolls
+ * past and steps aside when the final CTA is visible.
  */
 export function StickyMobileCta() {
   const [heroVisible, setHeroVisible] = useState(true);
@@ -36,7 +35,7 @@ export function StickyMobileCta() {
       data-visible={visible}
       aria-hidden={!visible}
       inert={!visible || undefined}
-      className="sticky-cta fixed inset-x-0 bottom-0 z-30 border-t border-rule bg-cream-raised/95 px-4 pt-3 backdrop-blur-md md:hidden"
+      className="sticky-cta fixed inset-x-0 bottom-0 z-30 border-t border-line bg-paper/95 px-4 pt-3 backdrop-blur-md md:hidden"
       style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}
     >
       <Link href="/check" className="btn-primary w-full">

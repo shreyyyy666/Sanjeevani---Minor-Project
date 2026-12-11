@@ -6,7 +6,6 @@ import {
   type MoleculeProfile,
 } from "@/lib/analysis";
 
-/** A property and its value, with the number set in tabular figures. */
 function Property({ label, value, note }: { label: string; value: string; note?: string }) {
   return (
     <div className="grid gap-0.5">
@@ -42,7 +41,7 @@ export function MoleculePanel({
         <h2 id="molecule" className="heading-6">
           No molecule selected
         </h2>
-        <p className="body-3 mt-2">Pick one from the list to see what is known about it.</p>
+        <p className="body-3 mt-2 text-ink2">Pick one from the list to see what is known about it.</p>
       </section>
     );
   }
@@ -76,13 +75,11 @@ export function MoleculePanel({
       )}
 
       {profile && (
-        <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+        <div className="settle grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
           {drawing && (
             <div
               data-testid="structure-drawing"
-              className="structure-drawing grid place-items-center rounded-xl border border-rule bg-cream-raised-2 p-4 text-teal"
-              // The SVG is drawn by our own RDKit and checked by
-              // safeStructureSvg before it is rendered as markup.
+              className="structure-drawing grid place-items-center rounded-2xl border border-line bg-sunk/60 p-4 text-ink"
               dangerouslySetInnerHTML={{ __html: drawing }}
             />
           )}
@@ -111,12 +108,12 @@ export function MoleculePanel({
       {profile && (
         <div className="rule-top grid gap-2 pt-4">
           <p className="caption-2 break-all">
-            <span className="title-4">InChIKey</span> <span className="font-mono">{profile.inchikey}</span>
+            <span className="title-4 text-ink">InChIKey</span> <span className="font-mono">{profile.inchikey}</span>
           </p>
           {profile.hadSalt && (
             <p className="caption-2">
-              Counter ions were stripped before analysis: {profile.strippedFragments.join(", ")}. Under Section
-              3(d) a new salt of a known drug needs evidence of better therapeutic efficacy.
+              Counter ions were stripped before analysis: {profile.strippedFragments.join(", ")}. Under Section 3(d) a
+              new salt of a known drug needs evidence of better therapeutic efficacy.
             </p>
           )}
           <p className="caption-2">Found in the text as: “{molecule.evidence}”</p>

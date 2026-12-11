@@ -14,7 +14,6 @@ import {
 
 const PROFILE_ERROR = "We could not profile that structure. Try another molecule, or try again in a minute.";
 
-/** A finished profile request, tagged with the molecule it belongs to. */
 interface ProfileState {
   inchikey: string;
   profile: MoleculeProfile | null;
@@ -22,11 +21,8 @@ interface ProfileState {
 }
 
 /**
- * One analysis: the molecules found on the left, the selected molecule's
- * profile in the middle, and its synthesis on request.
- *
- * The profile is fetched when a molecule is selected. The route search is
- * not: it runs a tree search on a worker, so it waits to be asked.
+ * One analysis: detected molecules on the left, selected molecule's RDKit
+ * profile in the middle, and on-demand retrosynthesis routes below.
  */
 export function AnalysisView({ analysis }: { analysis: SavedAnalysis }) {
   const molecules = analysis.detection.molecules;
@@ -35,8 +31,6 @@ export function AnalysisView({ analysis }: { analysis: SavedAnalysis }) {
   );
   const [result, setResult] = useState<ProfileState | null>(null);
 
-  // Loading is derived, and a result only counts for the molecule it was
-  // asked for, so a slow answer can never overwrite a newer selection.
   const current = selected && result?.inchikey === selected.inchikey ? result : null;
   const loading = selected !== null && current === null;
 
@@ -90,14 +84,14 @@ export function AnalysisView({ analysis }: { analysis: SavedAnalysis }) {
                   type="button"
                   onClick={() => choose(molecule)}
                   aria-current={isSelected ? "true" : undefined}
-                  className={`grid w-full gap-1 rounded-xl border px-4 py-3 text-left transition-colors duration-300 ease-base ${
-                    isSelected ? "border-teal bg-cream-raised" : "border-rule bg-cream-raised-2 hover:border-teal"
+                  className={`grid w-full gap-1 rounded-2xl border px-4 py-3 text-left transition-colors duration-300 ease-base ${
+                    isSelected ? "border-accent-ink bg-card" : "border-line bg-sunk/60 hover:border-accent-ink"
                   }`}
                 >
                   <span className="flex items-baseline justify-between gap-3">
                     <span className="body-1">{molecule.name}</span>
                     {molecule.label && (
-                      <span className="caption-3 rounded-md border border-teal px-2 py-0.5 text-teal">
+                      <span className="caption-3 rounded-full bg-soft px-2.5 py-0.5 text-[#10150d]">
                         {molecule.label}
                       </span>
                     )}
@@ -112,15 +106,15 @@ export function AnalysisView({ analysis }: { analysis: SavedAnalysis }) {
         </ul>
 
         {analysis.detection.unresolvedLabels.length > 0 && (
-          <section aria-label="Needs a structure" className="grid gap-2 rounded-xl border border-rule p-4">
+          <section aria-label="Needs a structure" className="grid gap-2 rounded-2xl border border-line bg-card p-4">
             <h3 className="title-3">Needs a structure from you</h3>
             <p className="caption-2">
-              These labels appear in the text, but their structures are only in the figures. Draw or paste each
-              one to include it.
+              These labels appear in the text, but their structures are only in the figures. Draw or paste each one to
+              include it.
             </p>
             <ul className="flex flex-wrap gap-2">
               {analysis.detection.unresolvedLabels.map((label) => (
-                <li key={label} className="caption-3 rounded-md bg-cream-sunk px-2 py-1 tabular-nums">
+                <li key={label} className="caption-3 rounded-full bg-sunk px-2.5 py-1 tabular-nums">
                   {label}
                 </li>
               ))}
